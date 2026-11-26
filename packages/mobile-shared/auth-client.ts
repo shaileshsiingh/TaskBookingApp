@@ -4,13 +4,15 @@ import { createAuthClient } from 'better-auth/react';
 import { phoneNumberClient } from 'better-auth/client/plugins';
 import { apiBaseUrl } from './api';
 
+const scheme = process.env.EXPO_PUBLIC_APP_SCHEME || 'task-platform';
+
 export const authClient = createAuthClient({
   baseURL: `${apiBaseUrl}/auth`,
   plugins: [
     phoneNumberClient(),
     expoClient({
-      scheme: 'task-platform',
-      storagePrefix: 'task-platform',
+      scheme,
+      storagePrefix: scheme,
       storage: SecureStore,
     }),
   ],

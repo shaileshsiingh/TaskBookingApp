@@ -20,7 +20,7 @@ export default function ProviderStatusScreen({
       <View style={styles.brandMark}>
         <Text style={styles.brandLetter}>T</Text>
       </View>
-      <Text style={styles.brandName}>Taskly</Text>
+      <Text style={styles.brandName}>Taskly Partner</Text>
       <Text style={styles.eyebrow}>PROVIDER ACCOUNT</Text>
       <Text style={styles.title}>Welcome, {name}.</Text>
       <View style={styles.statusCard}>

@@ -10,10 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { apiBaseUrl, fetchJson } from './lib/api';
-import { authClient } from './lib/auth-client';
-
-type AccountRole = 'CUSTOMER' | 'PROVIDER';
+import { apiBaseUrl, authClient, fetchJson } from '@task-platform/mobile-shared';
 
 type Service = {
   id: string;
@@ -23,9 +20,9 @@ type Service = {
 export type AuthProfileInput = {
   name: string;
   phone: string;
-  role: AccountRole;
-  serviceArea?: string;
-  serviceIds?: string[];
+  role: 'PROVIDER';
+  serviceArea: string;
+  serviceIds: string[];
   ageYears?: number;
   experienceYears?: number;
 };
@@ -41,7 +38,6 @@ export default function AuthScreen({
   initialError = '',
   onAuthenticated,
 }: AuthScreenProps) {
-  const [role, setRole] = useState<AccountRole>('CUSTOMER');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -62,7 +58,7 @@ export default function AuthScreen({
   const [error, setError] = useState(initialError);
 
   useEffect(() => {
-    if (role !== 'PROVIDER' || services.length > 0) return;
+    if (services.length > 0) return;
 
     let isMounted = true;
     setIsLoadingServices(true);
@@ -86,12 +82,11 @@ export default function AuthScreen({
     return () => {
       isMounted = false;
     };
-  }, [role, services.length]);
+  }, [services.length]);
 
   const phoneNumber = emailPasswordMode ? phone : `+91${phone}`;
   const providerDetailsValid =
-    role === 'CUSTOMER' ||
-    (serviceArea.trim().length > 0 && selectedServiceIds.length > 0);
+    serviceArea.trim().length > 0 && selectedServiceIds.length > 0;
 
   const sendCode = async () => {
     setError('');
@@ -103,7 +98,7 @@ export default function AuthScreen({
       setError('Enter a valid 10-digit Indian mobile number.');
       return;
     }
-    if (role === 'PROVIDER' && !providerDetailsValid) {
+    if (!providerDetailsValid) {
       setError('Enter your service area and choose at least one service.');
       return;
     }
@@ -128,24 +123,15 @@ export default function AuthScreen({
     await onAuthenticated({
       name: name.trim(),
       phone: phoneNumber,
-      role,
-      ...(role === 'PROVIDER'
-        ? {
-            serviceArea: serviceArea.trim(),
-            serviceIds: selectedServiceIds,
-            ...(age.trim() ? { ageYears: Number(age.trim()) } : {}),
-            ...(experience.trim() ? { experienceYears: Number(experience.trim()) } : {}),
-          }
-        : {}),
+      role: 'PROVIDER',
+      serviceArea: serviceArea.trim(),
+      serviceIds: selectedServiceIds,
+      ...(age.trim() ? { ageYears: Number(age.trim()) } : {}),
+      ...(experience.trim() ? { experienceYears: Number(experience.trim()) } : {}),
     });
   };
 
   const submitEmailPassword = async () => {
-    console.log('[auth] submitEmailPassword tapped', {
-      isSignIn,
-      profileSetupRequired,
-      apiBaseUrl,
-    });
     setError('');
     if (!email.trim() || !password) {
       setError('Enter your email address and password.');
@@ -173,7 +159,7 @@ export default function AuthScreen({
         );
         return;
       }
-      if (role === 'PROVIDER' && !providerDetailsValid) {
+      if (!providerDetailsValid) {
         setError('Enter your service area and choose at least one service.');
         return;
       }
@@ -182,19 +168,14 @@ export default function AuthScreen({
     setIsVerifying(true);
     try {
       if (isSignIn && !profileSetupRequired) {
-        console.log('[auth] calling authClient.signIn.email...');
         const result = await authClient.signIn.email({
           email: email.trim(),
           password,
         });
-        console.log('[auth] signIn.email result', JSON.stringify(result));
         if (result.error) throw new Error(result.error.message);
         try {
-          console.log('[auth] calling onAuthenticated...');
           await onAuthenticated();
-          console.log('[auth] onAuthenticated succeeded');
         } catch (profileError) {
-          console.log('[auth] onAuthenticated threw', profileError);
           setProfileSetupRequired(true);
           throw profileError;
         }
@@ -207,13 +188,11 @@ export default function AuthScreen({
           password,
           name: name.trim(),
         });
-        console.log('[auth] signUp.email result', JSON.stringify(result));
         if (result.error) throw new Error(result.error.message);
         setProfileSetupRequired(true);
       }
       await finishSignIn();
     } catch (authError) {
-      console.log('[auth] caught error', authError);
       setError(
         authError instanceof Error
           ? authError.message
@@ -275,9 +254,9 @@ export default function AuthScreen({
         <View style={styles.brandMark}>
           <Text style={styles.brandLetter}>T</Text>
         </View>
-        <Text style={styles.brandName}>Taskly</Text>
+        <Text style={styles.brandName}>Taskly Partner</Text>
         <Text style={styles.eyebrow}>SIGN IN OR CREATE AN ACCOUNT</Text>
-        <Text style={styles.title}>A better day starts here.</Text>
+        <Text style={styles.title}>Find your next job.</Text>
         <Text style={styles.subtitle}>
           {emailPasswordMode
             ? 'Use your email and password to continue.'
@@ -308,35 +287,6 @@ export default function AuthScreen({
                   style={[
                     styles.roleText,
                     isSignIn === signIn && styles.roleTextSelected,
-                  ]}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-
-        {!emailPasswordMode || !isSignIn || profileSetupRequired ? (
-          <View style={styles.roleRow}>
-            {([
-              ['CUSTOMER', 'I need help'],
-              ['PROVIDER', 'I provide services'],
-            ] as const).map(([value, label]) => (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: role === value }}
-                key={value}
-                onPress={() => {
-                  setRole(value);
-                  setError('');
-                }}
-                style={[styles.roleButton, role === value && styles.roleSelected]}
-              >
-                <Text
-                  style={[
-                    styles.roleText,
-                    role === value && styles.roleTextSelected,
                   ]}
                 >
                   {label}
@@ -455,8 +405,7 @@ export default function AuthScreen({
             </>
           )}
 
-          {(!emailPasswordMode || !isSignIn || profileSetupRequired) &&
-          role === 'PROVIDER' ? (
+          {(!emailPasswordMode || !isSignIn || profileSetupRequired) ? (
             <>
               <Text style={styles.fieldLabel}>SERVICE AREA</Text>
               <TextInput
@@ -604,9 +553,7 @@ export default function AuthScreen({
         <Text style={styles.footnote}>
           {emailPasswordMode
             ? 'Testing only: this mode does not verify your contact phone number. Do not use it with production data.'
-            : role === 'PROVIDER'
-              ? 'New provider accounts are reviewed by an administrator before they can receive bookings.'
-              : 'By continuing, you confirm that you can receive SMS messages on this number.'}
+            : 'New provider accounts are reviewed by an administrator before they can receive bookings.'}
         </Text>
       </ScrollView>
     </KeyboardAvoidingView>

@@ -1,18 +1,18 @@
 {
   "expo": {
-    "name": "Task Platform",
-    "slug": "task-platform",
-    "scheme": "task-platform",
+    "name": "Taskly Partner",
+    "slug": "taskly-partner",
+    "scheme": "taskly-partner",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.shaileshsiingh.taskplatform"
+      "bundleIdentifier": "com.shaileshsiingh.taskplatform.partner"
     },
     "android": {
-      "package": "com.shaileshsiingh.taskplatform",
+      "package": "com.shaileshsiingh.taskplatform.partner",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -23,11 +23,6 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    },
-    "extra": {
-      "eas": {
-        "projectId": "5e3f7111-f34a-40bc-a6bd-8aac49bb91e6"
-      }
     },
     "owner": "shaileshsiingh",
     "plugins": [

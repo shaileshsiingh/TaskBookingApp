@@ -17,12 +17,14 @@ import {
 } from 'react-native';
 import AuthScreen, { AuthProfileInput } from './AuthScreen';
 import CustomerBookingsScreen from './CustomerBookingsScreen';
-import ProviderJobsScreen from './ProviderJobsScreen';
-import ProviderStatusScreen from './ProviderStatusScreen';
-import AnimatedPressable from './lib/AnimatedPressable';
-import { apiBaseUrl, fetchJson } from './lib/api';
-import { authClient } from './lib/auth-client';
-import { calculateLineAmount, PricingModel } from './lib/pricing';
+import {
+  AnimatedPressable,
+  apiBaseUrl,
+  authClient,
+  calculateLineAmount,
+  fetchJson,
+  PricingModel,
+} from '@task-platform/mobile-shared';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -443,25 +445,22 @@ export default function App() {
     );
   }
 
-  if (currentUser.role === 'PROVIDER') {
-    if (currentUser.providerVerified) {
-      return (
-        <ProviderJobsScreen
-          error={authError}
-          initialAvailable={currentUser.providerAvailable}
-          name={currentUser.name}
-          onSignOut={() => void signOut()}
-        />
-      );
-    }
-
+  if (currentUser.role !== 'CUSTOMER') {
     return (
-      <ProviderStatusScreen
-        error={authError}
-        name={currentUser.name}
-        verified={currentUser.providerVerified}
-        onSignOut={() => void signOut()}
-      />
+      <View style={styles.wrongAppScreen}>
+        <StatusBar style="dark" />
+        <Text style={styles.wrongAppTitle}>This app is for customers</Text>
+        <Text style={styles.wrongAppText}>
+          Your account is set up as a partner. Please use the Taskly Partner app instead.
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void signOut()}
+          style={styles.wrongAppButton}
+        >
+          <Text style={styles.wrongAppButtonText}>Sign out</Text>
+        </Pressable>
+      </View>
     );
   }
 
@@ -1037,6 +1036,11 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#f1f3f6' },
   authLoading: { alignItems: 'center', backgroundColor: '#f1f3f6', flex: 1, justifyContent: 'center' },
   authLoadingText: { color: '#67717e', fontSize: 13, marginTop: 14 },
+  wrongAppScreen: { alignItems: 'center', backgroundColor: '#f1f3f6', flex: 1, justifyContent: 'center', padding: 28 },
+  wrongAppTitle: { color: '#1b2837', fontSize: 20, fontWeight: '700', marginBottom: 10, textAlign: 'center' },
+  wrongAppText: { color: '#67717e', fontSize: 13, lineHeight: 20, marginBottom: 22, textAlign: 'center' },
+  wrongAppButton: { backgroundColor: '#1877f2', borderRadius: 12, minHeight: 48, justifyContent: 'center', paddingHorizontal: 24 },
+  wrongAppButtonText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   myBookingsLink: { alignItems: 'center', alignSelf: 'flex-end', backgroundColor: '#1877f2', borderRadius: 11, justifyContent: 'center', marginBottom: 17, minHeight: 44, minWidth: 152, paddingHorizontal: 15 },
   myBookingsText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   confirmationBookingsLink: { alignSelf: 'center', marginBottom: 8, padding: 10 },

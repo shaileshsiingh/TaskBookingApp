@@ -1,0 +1,16 @@
+{
+  "name": "@task-platform/mobile-shared",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "dependencies": {
+    "@better-auth/expo": "^1.7.7",
+    "better-auth": "^1.7.7",
+    "socket.io-client": "^4.8.4"
+  },
+  "peerDependencies": {
+    "expo-secure-store": "*",
+    "react": "*",
+    "react-native": "*"
+  },
+  "private": true
+}

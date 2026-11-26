@@ -12,10 +12,13 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { apiBaseUrl, fetchJson } from './lib/api';
-import { authClient } from './lib/auth-client';
-import AnimatedPressable from './lib/AnimatedPressable';
-import { connectRealtime } from './lib/realtime';
+import {
+  AnimatedPressable,
+  apiBaseUrl,
+  authClient,
+  connectRealtime,
+  fetchJson,
+} from '@task-platform/mobile-shared';
 
 type AssignmentStatus =
   | 'offered'
@@ -252,7 +255,7 @@ export default function ProviderJobsScreen({
             <Text style={styles.brandLetter}>T</Text>
           </View>
           <View style={styles.headerText}>
-            <Text style={styles.brandName}>Taskly</Text>
+            <Text style={styles.brandName}>Taskly Partner</Text>
             <Text style={styles.eyebrow}>PROVIDER JOBS</Text>
           </View>
           <Pressable accessibilityRole="button" onPress={onSignOut}>
