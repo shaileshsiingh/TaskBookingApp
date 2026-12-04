@@ -6,6 +6,7 @@ import { AdminApiKeyGuard } from './admin-api-key.guard.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { Msg91Service } from './msg91.service.js';
+import { TwilioVerifyService } from './twilio-verify.service.js';
 import { PrismaService } from './prisma.service.js';
 import { RealtimeGateway } from './realtime.gateway.js';
 import { ReassignmentScheduler } from './reassignment.scheduler.js';
@@ -17,6 +18,7 @@ import { ReassignmentScheduler } from './reassignment.scheduler.js';
     AppService,
     AuthService,
     Msg91Service,
+    TwilioVerifyService,
     PrismaService,
     AdminApiKeyGuard,
     RealtimeGateway,

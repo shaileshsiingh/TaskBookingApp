@@ -14,6 +14,12 @@ import { IncomingHttpHeaders } from 'node:http';
 import { fromNodeHeaders } from 'better-auth/node';
 import { PrismaService } from './prisma.service.js';
 import { Msg91Service } from './msg91.service.js';
+import { TwilioVerifyService } from './twilio-verify.service.js';
+
+type OtpProvider = {
+  sendOtp(phoneNumber: string): Promise<void>;
+  verifyOtp(phoneNumber: string, code: string): Promise<boolean>;
+};
 
 type ProfileInput = {
   name?: unknown;
@@ -33,7 +39,7 @@ type Identity = {
 
 function createAuth(
   prisma: PrismaService,
-  msg91: Msg91Service,
+  otpProvider: OtpProvider,
   secret: string,
   authMode: 'email' | 'phone',
 ) {
@@ -68,9 +74,9 @@ function createAuth(
               expiresIn: 300,
               allowedAttempts: 5,
               phoneNumberValidator: (value) => /^\+91[6-9]\d{9}$/.test(value),
-              sendOTP: ({ phoneNumber: value }) => msg91.sendOtp(value),
+              sendOTP: ({ phoneNumber: value }) => otpProvider.sendOtp(value),
               verifyOTP: ({ phoneNumber: value, code }) =>
-                msg91.verifyOtp(value, code),
+                otpProvider.verifyOtp(value, code),
               signUpOnVerification: {
                 getTempEmail: (value) =>
                   `${value.replace(/\D/g, '')}@phone.task-platform.invalid`,
@@ -92,6 +98,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly msg91: Msg91Service,
+    private readonly twilioVerify: TwilioVerifyService,
   ) {}
 
   getAuth() {
@@ -105,8 +112,17 @@ export class AuthService {
       );
     }
 
-    this.auth = createAuth(this.prisma, this.msg91, secret, authMode);
+    this.auth = createAuth(this.prisma, this.getOtpProvider(), secret, authMode);
     return this.auth;
+  }
+
+  private getOtpProvider(): OtpProvider {
+    const provider = (process.env.OTP_PROVIDER ?? 'msg91').trim();
+    if (provider === 'twilio_whatsapp') return this.twilioVerify;
+    if (provider === 'msg91') return this.msg91;
+    throw new ServiceUnavailableException(
+      'OTP_PROVIDER must be either "msg91" or "twilio_whatsapp".',
+    );
   }
 
   async syncCurrentUser(

@@ -23,6 +23,14 @@ services:
         sync: false
       - key: MSG91_OTP_TEMPLATE_ID
         sync: false
+      - key: OTP_PROVIDER
+        value: msg91
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_VERIFY_SERVICE_SID
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: DATABASE_URL_UNPOOLED
