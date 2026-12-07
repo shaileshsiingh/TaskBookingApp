@@ -115,6 +115,39 @@ export class AppController {
     return this.appService.updateBookingDetails(user.id, id, input);
   }
 
+  @Post('customer/orders/:id/payment-order')
+  async createPaymentOrder(@Req() request: Request, @Param('id') id: string) {
+    const user = await this.authService.getCurrentApplicationUser(request.headers);
+    if (user.role !== UserRole.CUSTOMER) {
+      throw new ForbiddenException('Only customer accounts can pay for their bookings.');
+    }
+    return this.appService.createPaymentOrder(user.id, id);
+  }
+
+  @Post('customer/orders/:id/payment-verify')
+  async verifyRazorpayPayment(
+    @Req() request: Request,
+    @Param('id') id: string,
+    @Body()
+    input: {
+      razorpayOrderId?: unknown;
+      razorpayPaymentId?: unknown;
+      razorpaySignature?: unknown;
+    },
+  ) {
+    const user = await this.authService.getCurrentApplicationUser(request.headers);
+    if (user.role !== UserRole.CUSTOMER) {
+      throw new ForbiddenException('Only customer accounts can pay for their bookings.');
+    }
+    return this.appService.verifyRazorpayPayment(user.id, id, input);
+  }
+
+  @Patch('bookings/:id/cash-payment')
+  @UseGuards(AdminApiKeyGuard)
+  markCashPaymentCollected(@Param('id') id: string) {
+    return this.appService.markCashPaymentCollected(id);
+  }
+
   @Post('customer/orders/:id/dispute')
   async raiseDispute(
     @Req() request: Request,

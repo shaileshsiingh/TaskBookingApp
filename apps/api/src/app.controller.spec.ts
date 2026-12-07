@@ -5,6 +5,7 @@ import { AppService } from './app.service.js';
 import { AuthService } from './auth.service.js';
 import { PrismaService } from './prisma.service.js';
 import { PlacesService } from './places.service.js';
+import { RazorpayService } from './razorpay.service.js';
 import { RealtimeGateway } from './realtime.gateway.js';
 
 describe('AppController', () => {
@@ -20,6 +21,11 @@ describe('AppController', () => {
   };
   const realtimeGateway = {
     notifyUsers: vi.fn(),
+  };
+  const razorpayService = {
+    createOrder: vi.fn().mockResolvedValue({ id: 'order_rzp_123', amount: 400000, currency: 'INR' }),
+    verifyPaymentSignature: vi.fn().mockReturnValue(true),
+    getKeyId: vi.fn().mockReturnValue('rzp_test_abc123'),
   };
 
   const createdOrder = {
@@ -199,6 +205,16 @@ describe('AppController', () => {
       create: vi.fn().mockResolvedValue({}),
       findMany: vi.fn().mockResolvedValue([]),
     },
+    payment: {
+      findFirst: vi.fn().mockResolvedValue(null),
+      create: vi.fn().mockResolvedValue({
+        id: 'payment-123',
+        orderId: 'order-123',
+        amountPaise: 400000,
+        status: 'PENDING',
+      }),
+      update: vi.fn().mockResolvedValue({}),
+    },
     platformSettings: {
       findUnique: vi.fn().mockResolvedValue(null),
       upsert: vi.fn().mockResolvedValue({
@@ -222,6 +238,7 @@ describe('AppController', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: RealtimeGateway, useValue: realtimeGateway },
         PlacesService,
+        { provide: RazorpayService, useValue: razorpayService },
       ],
     }).compile();
 
@@ -669,6 +686,116 @@ describe('AppController', () => {
       await expect(
         appController.cancelOrder({ headers: {} } as never, 'order-123'),
       ).rejects.toThrow('Only customer accounts can cancel their bookings.');
+    });
+  });
+
+  describe('payments (Razorpay + cash)', () => {
+    it('creates a Razorpay order and a pending payment row', async () => {
+      prisma.order.findFirst.mockResolvedValueOnce({
+        id: 'order-123',
+        status: 'PENDING',
+        totalAmountPaise: 400000,
+      });
+      prisma.payment.findFirst.mockResolvedValueOnce(null);
+
+      const result = await appController.createPaymentOrder(
+        { headers: {} } as never,
+        'order-123',
+      );
+
+      expect(razorpayService.createOrder).toHaveBeenCalledWith(400000, 'order-123');
+      expect(prisma.payment.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            orderId: 'order-123',
+            method: 'UPI',
+            status: 'PENDING',
+            transactionRef: 'order_rzp_123',
+          }),
+        }),
+      );
+      expect(result).toEqual({
+        razorpayOrderId: 'order_rzp_123',
+        amountPaise: 400000,
+        currency: 'INR',
+        keyId: 'rzp_test_abc123',
+      });
+    });
+
+    it('refuses to start a new payment once this booking is already paid', async () => {
+      prisma.order.findFirst.mockResolvedValueOnce({
+        id: 'order-123',
+        status: 'PENDING',
+        totalAmountPaise: 400000,
+      });
+      prisma.payment.findFirst.mockResolvedValueOnce({ id: 'payment-1', status: 'SUCCESS' });
+
+      await expect(
+        appController.createPaymentOrder({ headers: {} } as never, 'order-123'),
+      ).rejects.toThrow('This booking has already been paid for.');
+    });
+
+    it('verifies a correctly signed Razorpay payment and marks it successful', async () => {
+      prisma.payment.findFirst.mockResolvedValueOnce({
+        id: 'payment-123',
+        amountPaise: 400000,
+      });
+      razorpayService.verifyPaymentSignature.mockReturnValueOnce(true);
+
+      const result = await appController.verifyRazorpayPayment(
+        { headers: {} } as never,
+        'order-123',
+        {
+          razorpayOrderId: 'order_rzp_123',
+          razorpayPaymentId: 'pay_abc',
+          razorpaySignature: 'sig_abc',
+        },
+      );
+
+      expect(prisma.payment.update).toHaveBeenCalledWith({
+        where: { id: 'payment-123' },
+        data: { status: 'SUCCESS', transactionRef: 'pay_abc' },
+      });
+      expect(result).toEqual({ status: 'success' });
+    });
+
+    it('marks the payment failed when the Razorpay signature does not match', async () => {
+      prisma.payment.findFirst.mockResolvedValueOnce({
+        id: 'payment-123',
+        amountPaise: 400000,
+      });
+      razorpayService.verifyPaymentSignature.mockReturnValueOnce(false);
+
+      await expect(
+        appController.verifyRazorpayPayment({ headers: {} } as never, 'order-123', {
+          razorpayOrderId: 'order_rzp_123',
+          razorpayPaymentId: 'pay_abc',
+          razorpaySignature: 'tampered',
+        }),
+      ).rejects.toThrow('Payment verification failed. Please try again.');
+
+      expect(prisma.payment.update).toHaveBeenCalledWith({
+        where: { id: 'payment-123' },
+        data: { status: 'FAILED' },
+      });
+    });
+
+    it('marks a cash booking as collected', async () => {
+      prisma.order.findUnique.mockResolvedValueOnce({
+        id: 'order-123',
+        customerId: 'customer-123',
+        totalAmountPaise: 400000,
+      });
+      prisma.payment.findFirst.mockResolvedValueOnce(null);
+
+      const result = await appController.markCashPaymentCollected('order-123');
+
+      expect(prisma.payment.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ method: 'CASH', status: 'SUCCESS' }),
+        }),
+      );
+      expect(result).toEqual({ status: 'success' });
     });
   });
 

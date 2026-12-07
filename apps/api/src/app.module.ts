@@ -8,6 +8,7 @@ import { AuthService } from './auth.service.js';
 import { Msg91Service } from './msg91.service.js';
 import { TwilioVerifyService } from './twilio-verify.service.js';
 import { PlacesService } from './places.service.js';
+import { RazorpayService } from './razorpay.service.js';
 import { PrismaService } from './prisma.service.js';
 import { RealtimeGateway } from './realtime.gateway.js';
 import { ReassignmentScheduler } from './reassignment.scheduler.js';
@@ -21,6 +22,7 @@ import { ReassignmentScheduler } from './reassignment.scheduler.js';
     Msg91Service,
     TwilioVerifyService,
     PlacesService,
+    RazorpayService,
     PrismaService,
     AdminApiKeyGuard,
     RealtimeGateway,

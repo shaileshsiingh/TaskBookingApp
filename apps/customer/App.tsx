@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import AuthScreen, { AuthProfileInput } from './AuthScreen';
 import CustomerBookingsScreen from './CustomerBookingsScreen';
+import RazorpayCheckoutScreen from './RazorpayCheckoutScreen';
 import {
   AnimatedPressable,
   apiBaseUrl,
@@ -152,6 +153,9 @@ export default function App() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lastBookingId, setLastBookingId] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'UPI'>('CASH');
+  const [showPaymentScreen, setShowPaymentScreen] = useState(false);
+  const [paymentStatusMessage, setPaymentStatusMessage] = useState('');
   const stepOpacity = useRef(new Animated.Value(1)).current;
   const cartTotal = cart.reduce(
     (sum, item) =>
@@ -426,6 +430,7 @@ export default function App() {
           time,
           address,
           instructions,
+          paymentMethod,
           ...(pickedLocation
             ? { latitude: pickedLocation.latitude, longitude: pickedLocation.longitude }
             : {}),
@@ -433,6 +438,7 @@ export default function App() {
       });
 
       setLastBookingId(response.id);
+      setPaymentStatusMessage('');
       setStep(3);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Could not create booking. Please try again.');
@@ -456,6 +462,9 @@ export default function App() {
     setInstructions('');
     setError('');
     setLastBookingId(null);
+    setPaymentMethod('CASH');
+    setShowPaymentScreen(false);
+    setPaymentStatusMessage('');
   };
 
   if (isCheckingAuth) {
@@ -483,6 +492,22 @@ export default function App() {
         error={authError}
         name={currentUser.name}
         onBack={() => setShowCustomerBookings(false)}
+      />
+    );
+  }
+
+  if (showPaymentScreen && lastBookingId) {
+    return (
+      <RazorpayCheckoutScreen
+        orderId={lastBookingId}
+        onSuccess={() => {
+          setShowPaymentScreen(false);
+          setPaymentStatusMessage('Payment successful.');
+        }}
+        onCancel={(message) => {
+          setShowPaymentScreen(false);
+          setPaymentStatusMessage(message ?? '');
+        }}
       />
     );
   }
@@ -737,6 +762,36 @@ export default function App() {
                   <Text style={styles.counterHint}>How long will you need help?</Text>
                 </View>
                 <Counter label="hours" value={hours} minimum={1} maximum={maximumHours} onChange={setHours} />
+              </View>
+            </View>
+
+            <View style={styles.sectionCard}>
+              <Text style={styles.fieldLabel}>PAYMENT METHOD</Text>
+              <View style={styles.paymentMethodRow}>
+                {([
+                  ['CASH', 'Cash on arrival'],
+                  ['UPI', 'Pay online (UPI)'],
+                ] as const).map(([value, label]) => (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: paymentMethod === value }}
+                    key={value}
+                    onPress={() => setPaymentMethod(value)}
+                    style={[
+                      styles.paymentMethodButton,
+                      paymentMethod === value && styles.paymentMethodButtonSelected,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.paymentMethodText,
+                        paymentMethod === value && styles.paymentMethodTextSelected,
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                ))}
               </View>
             </View>
 
@@ -1033,6 +1088,27 @@ export default function App() {
                 <Text style={styles.estimateAmount}>{formatPrice(cartTotal)}</Text>
               </View>
             </View>
+            {paymentMethod === 'UPI' && paymentStatusMessage !== 'Payment successful.' ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setShowPaymentScreen(true)}
+                style={styles.payNowButton}
+              >
+                <Text style={styles.payNowButtonText}>Pay now</Text>
+              </Pressable>
+            ) : null}
+            {paymentStatusMessage ? (
+              <Text
+                style={[
+                  styles.paymentStatus,
+                  paymentStatusMessage === 'Payment successful.'
+                    ? styles.paymentStatusSuccess
+                    : styles.paymentStatusError,
+                ]}
+              >
+                {paymentStatusMessage}
+              </Text>
+            ) : null}
             <Pressable
               accessibilityRole="button"
               onPress={() => setShowCustomerBookings(true)}
@@ -1236,6 +1312,37 @@ const styles = StyleSheet.create({
   ratePill: { alignSelf: 'flex-start', backgroundColor: '#e9eef4', borderRadius: 7, marginTop: 9, marginBottom: 4, paddingHorizontal: 9, paddingVertical: 6 },
   rateText: { color: '#526479', fontSize: 10, fontWeight: '600' },
   counterRow: { alignItems: 'center', borderTopColor: '#edeff1', borderTopWidth: 1, flexDirection: 'row', justifyContent: 'space-between', minHeight: 59 },
+  paymentMethodRow: { flexDirection: 'row', gap: 9 },
+  paymentMethodButton: {
+    alignItems: 'center',
+    backgroundColor: '#f9fafb',
+    borderColor: '#e3e7eb',
+    borderRadius: 10,
+    borderWidth: 1,
+    flex: 1,
+    paddingVertical: 13,
+  },
+  paymentMethodButtonSelected: { backgroundColor: '#e9eef4', borderColor: '#637489' },
+  paymentMethodText: { color: '#67717e', fontSize: 12, fontWeight: '600' },
+  paymentMethodTextSelected: { color: '#3d546f' },
+  payNowButton: {
+    alignItems: 'center',
+    backgroundColor: '#1877f2',
+    borderRadius: 14,
+    justifyContent: 'center',
+    marginTop: 10,
+    minHeight: 53,
+  },
+  payNowButtonText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  paymentStatus: {
+    borderRadius: 10,
+    fontSize: 12,
+    marginTop: 10,
+    padding: 11,
+    textAlign: 'center',
+  },
+  paymentStatusSuccess: { backgroundColor: '#e6f0e7', color: '#2f6b43' },
+  paymentStatusError: { backgroundColor: '#fff4f1', color: '#a44338' },
   counterCopy: { flex: 1 },
   counterLabel: { color: '#333b45', fontSize: 12, fontWeight: '600' },
   counterHint: { color: '#8b94a0', fontSize: 10, marginTop: 3 },

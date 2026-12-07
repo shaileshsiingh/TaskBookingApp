@@ -7,7 +7,15 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { AssignmentStatus, OrderStatus, PricingModel, Prisma, UserRole } from '@prisma/client';
+import {
+  AssignmentStatus,
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+  PricingModel,
+  Prisma,
+  UserRole,
+} from '@prisma/client';
 import { PrismaService } from './prisma.service.js';
 import { calculateLineAmountPaise } from './pricing.js';
 import {
@@ -16,6 +24,7 @@ import {
   securedAssignmentStatuses,
 } from './order-status.js';
 import { RealtimeGateway } from './realtime.gateway.js';
+import { RazorpayService } from './razorpay.service.js';
 
 type TransactionClient = Prisma.TransactionClient;
 
@@ -35,6 +44,7 @@ type BookingInput = {
   instructions?: unknown;
   latitude?: unknown;
   longitude?: unknown;
+  paymentMethod?: unknown;
 };
 
 const activeAssignmentStatuses = [
@@ -189,6 +199,7 @@ export class AppService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly realtime: RealtimeGateway,
+    private readonly razorpay: RazorpayService,
   ) {}
 
   async getHealth(): Promise<{ status: string; database: string }> {
@@ -787,6 +798,136 @@ export class AppService {
     this.realtime.notifyUsers([customerId, ...result.affectedProviderIds]);
     const { affectedProviderIds: _affectedProviderIds, ...response } = result;
     return response;
+  }
+
+  /**
+   * Starts a Razorpay order for a booking's UPI payment (SRS Phase C). The
+   * mobile app opens Razorpay's hosted checkout against the returned order,
+   * then calls verifyRazorpayPayment with the signature it gets back --
+   * this method never trusts the client's own claim of success.
+   */
+  async createPaymentOrder(customerId: string, orderId: string) {
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, customerId },
+      select: { id: true, totalAmountPaise: true, status: true },
+    });
+    if (!order) throw new NotFoundException('Booking was not found.');
+    if ((terminalOrderStatuses as readonly OrderStatus[]).includes(order.status)) {
+      throw new BadRequestException('This booking can no longer be paid for.');
+    }
+
+    const existingSuccessfulPayment = await this.prisma.payment.findFirst({
+      where: { orderId: order.id, status: PaymentStatus.SUCCESS },
+    });
+    if (existingSuccessfulPayment) {
+      throw new BadRequestException('This booking has already been paid for.');
+    }
+
+    const razorpayOrder = await this.razorpay.createOrder(order.totalAmountPaise ?? 0, order.id);
+
+    await this.prisma.payment.create({
+      data: {
+        orderId: order.id,
+        customerId,
+        amountPaise: order.totalAmountPaise ?? 0,
+        method: PaymentMethod.UPI,
+        transactionRef: razorpayOrder.id,
+        status: PaymentStatus.PENDING,
+      },
+    });
+
+    return {
+      razorpayOrderId: razorpayOrder.id,
+      amountPaise: razorpayOrder.amount,
+      currency: razorpayOrder.currency,
+      keyId: this.razorpay.getKeyId(),
+    };
+  }
+
+  /**
+   * Confirms a Razorpay payment server-side by recomputing the HMAC
+   * signature ourselves -- the client's "it succeeded" message is never
+   * trusted on its own (SRS Phase C).
+   */
+  async verifyRazorpayPayment(
+    customerId: string,
+    orderId: string,
+    input: {
+      razorpayOrderId?: unknown;
+      razorpayPaymentId?: unknown;
+      razorpaySignature?: unknown;
+    },
+  ) {
+    const razorpayOrderId =
+      typeof input.razorpayOrderId === 'string' ? input.razorpayOrderId : '';
+    const razorpayPaymentId =
+      typeof input.razorpayPaymentId === 'string' ? input.razorpayPaymentId : '';
+    const razorpaySignature =
+      typeof input.razorpaySignature === 'string' ? input.razorpaySignature : '';
+    if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+      throw new BadRequestException(
+        'razorpayOrderId, razorpayPaymentId, and razorpaySignature are required.',
+      );
+    }
+
+    const payment = await this.prisma.payment.findFirst({
+      where: { orderId, customerId, transactionRef: razorpayOrderId },
+    });
+    if (!payment) throw new NotFoundException('No matching payment was found for this booking.');
+
+    const isValid = this.razorpay.verifyPaymentSignature(
+      razorpayOrderId,
+      razorpayPaymentId,
+      razorpaySignature,
+    );
+
+    if (!isValid) {
+      await this.prisma.payment.update({
+        where: { id: payment.id },
+        data: { status: PaymentStatus.FAILED },
+      });
+      await recordHistory(this.prisma, orderId, customerId, 'payment_failed');
+      throw new BadRequestException('Payment verification failed. Please try again.');
+    }
+
+    await this.prisma.payment.update({
+      where: { id: payment.id },
+      data: { status: PaymentStatus.SUCCESS, transactionRef: razorpayPaymentId },
+    });
+    await recordHistory(this.prisma, orderId, customerId, 'payment_succeeded', undefined, {
+      amountPaise: payment.amountPaise,
+    });
+
+    return { status: 'success' as const };
+  }
+
+  /** Admin marks a cash booking as paid once collected in person. */
+  async markCashPaymentCollected(orderId: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, customerId: true, totalAmountPaise: true },
+    });
+    if (!order) throw new NotFoundException('Booking was not found.');
+
+    const existing = await this.prisma.payment.findFirst({ where: { orderId: order.id } });
+    if (existing) {
+      await this.prisma.payment.update({
+        where: { id: existing.id },
+        data: { status: PaymentStatus.SUCCESS, method: PaymentMethod.CASH },
+      });
+    } else {
+      await this.prisma.payment.create({
+        data: {
+          orderId: order.id,
+          customerId: order.customerId,
+          amountPaise: order.totalAmountPaise ?? 0,
+          method: PaymentMethod.CASH,
+          status: PaymentStatus.SUCCESS,
+        },
+      });
+    }
+    await recordHistory(this.prisma, order.id, 'admin', 'cash_payment_collected');
+    return { status: 'success' as const };
   }
 
   /**
@@ -1953,6 +2094,13 @@ export class AppService {
       }
     }
 
+    const paymentMethodInput =
+      typeof input.paymentMethod === 'string' ? input.paymentMethod.toUpperCase() : 'CASH';
+    if (paymentMethodInput !== 'CASH' && paymentMethodInput !== 'UPI') {
+      throw new BadRequestException('paymentMethod must be either CASH or UPI.');
+    }
+    const paymentMethod = paymentMethodInput as PaymentMethod;
+
     if (!Array.isArray(input.items) || input.items.length === 0 || input.items.length > 5) {
       throw new BadRequestException('items must contain between 1 and 5 service requirements.');
     }
@@ -2019,6 +2167,7 @@ export class AppService {
           longitude: longitude ?? null,
           instructions: instructions || null,
           totalAmountPaise,
+          paymentMethod,
           requirements: {
             create: lineItems.map((item) => ({
               serviceId: item.service.id,
