@@ -44,13 +44,17 @@ function createAuth(
   authMode: 'email' | 'phone',
 ) {
   const trustedOrigins = [
-    'task-platform://',
+    'taskly-customer://',
+    'taskly-partner://',
     ...(process.env.NODE_ENV === 'development' ? ['exp://', 'exp://**'] : []),
     ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? '')
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),
   ];
+
+  const googleClientId = process.env.GOOGLE_OAUTH_CLIENT_ID?.trim();
+  const googleClientSecret = process.env.GOOGLE_OAUTH_CLIENT_SECRET?.trim();
 
   return betterAuth({
     appName: 'Task Platform',
@@ -65,6 +69,13 @@ function createAuth(
     account: { modelName: 'authAccount' },
     verification: { modelName: 'authVerification' },
     emailAndPassword: { enabled: authMode === 'email' },
+    ...(googleClientId && googleClientSecret
+      ? {
+          socialProviders: {
+            google: { clientId: googleClientId, clientSecret: googleClientSecret },
+          },
+        }
+      : {}),
     plugins: [
       expo(),
       ...(authMode === 'phone'

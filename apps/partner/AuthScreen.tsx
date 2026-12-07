@@ -18,7 +18,7 @@ type Service = {
 };
 
 export type AuthProfileInput = {
-  name: string;
+  name?: string;
   phone: string;
   role: 'PROVIDER';
   serviceArea: string;
@@ -55,6 +55,9 @@ export default function AuthScreen({
   const [isVerifying, setIsVerifying] = useState(false);
   const [isCodeSent, setIsCodeSent] = useState(false);
   const [isPhoneVerified, setIsPhoneVerified] = useState(false);
+  const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
+  const [googleProfileSetupRequired, setGoogleProfileSetupRequired] = useState(false);
+  const [googlePhone, setGooglePhone] = useState('');
   const [error, setError] = useState(initialError);
 
   useEffect(() => {
@@ -203,6 +206,59 @@ export default function AuthScreen({
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    setError('');
+    setIsGoogleSigningIn(true);
+    try {
+      const result = await authClient.signIn.social({ provider: 'google', callbackURL: '/' });
+      if (result.error) throw new Error(result.error.message);
+      try {
+        await onAuthenticated();
+      } catch {
+        setGoogleProfileSetupRequired(true);
+      }
+    } catch (googleError) {
+      setError(
+        googleError instanceof Error
+          ? googleError.message
+          : 'Could not sign in with Google. Please try again.',
+      );
+    } finally {
+      setIsGoogleSigningIn(false);
+    }
+  };
+
+  const finishGoogleSignIn = async () => {
+    setError('');
+    if (!/^\d{7,15}$/.test(googlePhone)) {
+      setError('Enter 7 to 15 digits for your mobile number.');
+      return;
+    }
+    if (!providerDetailsValid) {
+      setError('Enter your service area and choose at least one service.');
+      return;
+    }
+    setIsVerifying(true);
+    try {
+      await onAuthenticated({
+        phone: googlePhone,
+        role: 'PROVIDER',
+        serviceArea: serviceArea.trim(),
+        serviceIds: selectedServiceIds,
+        ...(age.trim() ? { ageYears: Number(age.trim()) } : {}),
+        ...(experience.trim() ? { experienceYears: Number(experience.trim()) } : {}),
+      });
+    } catch (finishError) {
+      setError(
+        finishError instanceof Error
+          ? finishError.message
+          : 'Could not finish setting up your account. Please try again.',
+      );
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
   const verifyCode = async () => {
     setError('');
     if (!/^\d{6}$/.test(code)) {
@@ -241,6 +297,64 @@ export default function AuthScreen({
     );
   };
 
+  if (googleProfileSetupRequired) {
+    return (
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.screen}
+      >
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.brandMark}>
+            <Text style={styles.brandLetter}>T</Text>
+          </View>
+          <Text style={styles.brandName}>Taskly Partner</Text>
+          <Text style={styles.eyebrow}>ALMOST THERE</Text>
+          <Text style={styles.title}>A few more details.</Text>
+          <Text style={styles.subtitle}>We need these to match you with the right jobs.</Text>
+          <View style={styles.card}>
+            <Text style={styles.fieldLabel}>MOBILE NUMBER</Text>
+            <TextInput
+              accessibilityLabel="Mobile number"
+              keyboardType="phone-pad"
+              maxLength={15}
+              onChangeText={(value: string) => setGooglePhone(value.replace(/\D/g, ''))}
+              placeholder="7–15 digits"
+              placeholderTextColor="#959ea8"
+              style={styles.input}
+              value={googlePhone}
+            />
+            <ProviderDetailsFields
+              age={age}
+              setAge={setAge}
+              experience={experience}
+              setExperience={setExperience}
+              isLoadingServices={isLoadingServices}
+              serviceArea={serviceArea}
+              setServiceArea={setServiceArea}
+              services={services}
+              selectedServiceIds={selectedServiceIds}
+              toggleService={toggleService}
+            />
+          </View>
+          {error ? (
+            <Text accessibilityRole="alert" style={styles.error}>
+              {error}
+            </Text>
+          ) : null}
+          <PrimaryButton
+            disabled={isVerifying || isLoadingServices}
+            label={isVerifying ? 'Please wait…' : 'Finish account setup'}
+            onPress={() => void finishGoogleSignIn()}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    );
+  }
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -262,6 +376,22 @@ export default function AuthScreen({
             ? 'Use your email and password to continue.'
             : 'Verify your mobile number with a one-time code.'}
         </Text>
+
+        <Pressable
+          accessibilityRole="button"
+          disabled={isGoogleSigningIn}
+          onPress={() => void handleGoogleSignIn()}
+          style={[styles.googleButton, isGoogleSigningIn && styles.buttonDisabled]}
+        >
+          <Text style={styles.googleButtonText}>
+            {isGoogleSigningIn ? 'Opening Google…' : 'Continue with Google'}
+          </Text>
+        </Pressable>
+        <View style={styles.dividerRow}>
+          <View style={styles.dividerLine} />
+          <Text style={styles.dividerText}>OR</Text>
+          <View style={styles.dividerLine} />
+        </View>
 
         {emailPasswordMode ? (
           <View style={styles.roleRow}>
@@ -406,78 +536,18 @@ export default function AuthScreen({
           )}
 
           {(!emailPasswordMode || !isSignIn || profileSetupRequired) ? (
-            <>
-              <Text style={styles.fieldLabel}>SERVICE AREA</Text>
-              <TextInput
-                accessibilityLabel="Service area"
-                autoCapitalize="words"
-                onChangeText={setServiceArea}
-                placeholder="Area or city where you work"
-                placeholderTextColor="#959ea8"
-                style={styles.input}
-                value={serviceArea}
-              />
-              <View style={styles.providerDetailRow}>
-                <View style={styles.providerDetailColumn}>
-                  <Text style={styles.fieldLabel}>AGE (OPTIONAL)</Text>
-                  <TextInput
-                    accessibilityLabel="Your age"
-                    keyboardType="number-pad"
-                    maxLength={3}
-                    onChangeText={(value) => setAge(value.replace(/\D/g, ''))}
-                    placeholder="e.g. 28"
-                    placeholderTextColor="#959ea8"
-                    style={styles.input}
-                    value={age}
-                  />
-                </View>
-                <View style={styles.providerDetailColumn}>
-                  <Text style={styles.fieldLabel}>EXPERIENCE, YEARS (OPTIONAL)</Text>
-                  <TextInput
-                    accessibilityLabel="Years of experience"
-                    keyboardType="number-pad"
-                    maxLength={2}
-                    onChangeText={(value) => setExperience(value.replace(/\D/g, ''))}
-                    placeholder="e.g. 3"
-                    placeholderTextColor="#959ea8"
-                    style={styles.input}
-                    value={experience}
-                  />
-                </View>
-              </View>
-              <Text style={styles.fieldLabel}>SERVICES YOU PROVIDE</Text>
-              {isLoadingServices ? (
-                <ActivityIndicator color="#3d546f" style={styles.loader} />
-              ) : (
-                <View style={styles.serviceList}>
-                  {services.map((service) => {
-                    const selected = selectedServiceIds.includes(service.id);
-                    return (
-                      <Pressable
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: selected }}
-                        key={service.id}
-                        onPress={() => toggleService(service.id)}
-                        style={[
-                          styles.serviceOption,
-                          selected && styles.serviceOptionSelected,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.serviceOptionText,
-                            selected && styles.serviceOptionTextSelected,
-                          ]}
-                        >
-                          {selected ? '✓  ' : '+  '}
-                          {service.name}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              )}
-            </>
+            <ProviderDetailsFields
+              age={age}
+              setAge={setAge}
+              experience={experience}
+              setExperience={setExperience}
+              isLoadingServices={isLoadingServices}
+              serviceArea={serviceArea}
+              setServiceArea={setServiceArea}
+              services={services}
+              selectedServiceIds={selectedServiceIds}
+              toggleService={toggleService}
+            />
           ) : null}
 
           {isCodeSent ? (
@@ -560,6 +630,105 @@ export default function AuthScreen({
   );
 }
 
+function ProviderDetailsFields({
+  serviceArea,
+  setServiceArea,
+  age,
+  setAge,
+  experience,
+  setExperience,
+  services,
+  selectedServiceIds,
+  toggleService,
+  isLoadingServices,
+}: {
+  serviceArea: string;
+  setServiceArea: (value: string) => void;
+  age: string;
+  setAge: (value: string) => void;
+  experience: string;
+  setExperience: (value: string) => void;
+  services: Service[];
+  selectedServiceIds: string[];
+  toggleService: (serviceId: string) => void;
+  isLoadingServices: boolean;
+}) {
+  return (
+    <>
+      <Text style={styles.fieldLabel}>SERVICE AREA</Text>
+      <TextInput
+        accessibilityLabel="Service area"
+        autoCapitalize="words"
+        onChangeText={setServiceArea}
+        placeholder="Area or city where you work"
+        placeholderTextColor="#959ea8"
+        style={styles.input}
+        value={serviceArea}
+      />
+      <View style={styles.providerDetailRow}>
+        <View style={styles.providerDetailColumn}>
+          <Text style={styles.fieldLabel}>AGE (OPTIONAL)</Text>
+          <TextInput
+            accessibilityLabel="Your age"
+            keyboardType="number-pad"
+            maxLength={3}
+            onChangeText={(value) => setAge(value.replace(/\D/g, ''))}
+            placeholder="e.g. 28"
+            placeholderTextColor="#959ea8"
+            style={styles.input}
+            value={age}
+          />
+        </View>
+        <View style={styles.providerDetailColumn}>
+          <Text style={styles.fieldLabel}>EXPERIENCE, YEARS (OPTIONAL)</Text>
+          <TextInput
+            accessibilityLabel="Years of experience"
+            keyboardType="number-pad"
+            maxLength={2}
+            onChangeText={(value) => setExperience(value.replace(/\D/g, ''))}
+            placeholder="e.g. 3"
+            placeholderTextColor="#959ea8"
+            style={styles.input}
+            value={experience}
+          />
+        </View>
+      </View>
+      <Text style={styles.fieldLabel}>SERVICES YOU PROVIDE</Text>
+      {isLoadingServices ? (
+        <ActivityIndicator color="#3d546f" style={styles.loader} />
+      ) : (
+        <View style={styles.serviceList}>
+          {services.map((service) => {
+            const selected = selectedServiceIds.includes(service.id);
+            return (
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: selected }}
+                key={service.id}
+                onPress={() => toggleService(service.id)}
+                style={[
+                  styles.serviceOption,
+                  selected && styles.serviceOptionSelected,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.serviceOptionText,
+                    selected && styles.serviceOptionTextSelected,
+                  ]}
+                >
+                  {selected ? '✓  ' : '+  '}
+                  {service.name}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+    </>
+  );
+}
+
 function PrimaryButton({
   disabled,
   label,
@@ -614,6 +783,20 @@ const styles = StyleSheet.create({
     marginTop: 9,
   },
   subtitle: { color: '#67717e', fontSize: 13, lineHeight: 20, marginTop: 8 },
+  googleButton: {
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderColor: '#d5dae0',
+    borderRadius: 12,
+    borderWidth: 1,
+    justifyContent: 'center',
+    marginTop: 22,
+    minHeight: 50,
+  },
+  googleButtonText: { color: '#27303c', fontSize: 13, fontWeight: '700' },
+  dividerRow: { alignItems: 'center', flexDirection: 'row', gap: 10, marginTop: 18 },
+  dividerLine: { backgroundColor: '#e3e7eb', flex: 1, height: 1 },
+  dividerText: { color: '#9aa2ac', fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
   roleRow: { flexDirection: 'row', gap: 9, marginTop: 24 },
   roleButton: {
     alignItems: 'center',

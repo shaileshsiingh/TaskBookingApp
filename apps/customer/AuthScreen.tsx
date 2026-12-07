@@ -12,7 +12,7 @@ import {
 import { authClient } from '@task-platform/mobile-shared';
 
 export type AuthProfileInput = {
-  name: string;
+  name?: string;
   phone: string;
   role: 'CUSTOMER';
 };
@@ -39,6 +39,9 @@ export default function AuthScreen({
   const [isVerifying, setIsVerifying] = useState(false);
   const [isCodeSent, setIsCodeSent] = useState(false);
   const [isPhoneVerified, setIsPhoneVerified] = useState(false);
+  const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
+  const [googleProfileSetupRequired, setGoogleProfileSetupRequired] = useState(false);
+  const [googlePhone, setGooglePhone] = useState('');
   const [error, setError] = useState(initialError);
 
   const phoneNumber = emailPasswordMode ? phone : `+91${phone}`;
@@ -146,6 +149,48 @@ export default function AuthScreen({
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    setError('');
+    setIsGoogleSigningIn(true);
+    try {
+      const result = await authClient.signIn.social({ provider: 'google', callbackURL: '/' });
+      if (result.error) throw new Error(result.error.message);
+      try {
+        await onAuthenticated();
+      } catch {
+        setGoogleProfileSetupRequired(true);
+      }
+    } catch (googleError) {
+      setError(
+        googleError instanceof Error
+          ? googleError.message
+          : 'Could not sign in with Google. Please try again.',
+      );
+    } finally {
+      setIsGoogleSigningIn(false);
+    }
+  };
+
+  const finishGoogleSignIn = async () => {
+    setError('');
+    if (!/^\d{7,15}$/.test(googlePhone)) {
+      setError('Enter 7 to 15 digits for your mobile number.');
+      return;
+    }
+    setIsVerifying(true);
+    try {
+      await onAuthenticated({ phone: googlePhone, role: 'CUSTOMER' });
+    } catch (finishError) {
+      setError(
+        finishError instanceof Error
+          ? finishError.message
+          : 'Could not finish setting up your account. Please try again.',
+      );
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
   const verifyCode = async () => {
     setError('');
     if (!/^\d{6}$/.test(code)) {
@@ -176,6 +221,52 @@ export default function AuthScreen({
     }
   };
 
+  if (googleProfileSetupRequired) {
+    return (
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.screen}
+      >
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.brandMark}>
+            <Text style={styles.brandLetter}>T</Text>
+          </View>
+          <Text style={styles.brandName}>Taskly</Text>
+          <Text style={styles.eyebrow}>ALMOST THERE</Text>
+          <Text style={styles.title}>Add your mobile number.</Text>
+          <Text style={styles.subtitle}>We use this to reach you about your bookings.</Text>
+          <View style={styles.card}>
+            <Text style={styles.fieldLabel}>MOBILE NUMBER</Text>
+            <TextInput
+              accessibilityLabel="Mobile number"
+              keyboardType="phone-pad"
+              maxLength={15}
+              onChangeText={(value: string) => setGooglePhone(value.replace(/\D/g, ''))}
+              placeholder="7–15 digits"
+              placeholderTextColor="#959ea8"
+              style={styles.input}
+              value={googlePhone}
+            />
+          </View>
+          {error ? (
+            <Text accessibilityRole="alert" style={styles.error}>
+              {error}
+            </Text>
+          ) : null}
+          <PrimaryButton
+            disabled={isVerifying}
+            label={isVerifying ? 'Please wait…' : 'Finish account setup'}
+            onPress={() => void finishGoogleSignIn()}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    );
+  }
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -197,6 +288,22 @@ export default function AuthScreen({
             ? 'Use your email and password to continue.'
             : 'Verify your mobile number with a one-time code.'}
         </Text>
+
+        <Pressable
+          accessibilityRole="button"
+          disabled={isGoogleSigningIn}
+          onPress={() => void handleGoogleSignIn()}
+          style={[styles.googleButton, isGoogleSigningIn && styles.buttonDisabled]}
+        >
+          <Text style={styles.googleButtonText}>
+            {isGoogleSigningIn ? 'Opening Google…' : 'Continue with Google'}
+          </Text>
+        </Pressable>
+        <View style={styles.dividerRow}>
+          <View style={styles.dividerLine} />
+          <Text style={styles.dividerText}>OR</Text>
+          <View style={styles.dividerLine} />
+        </View>
 
         {emailPasswordMode ? (
           <View style={styles.roleRow}>
@@ -474,6 +581,20 @@ const styles = StyleSheet.create({
     marginTop: 9,
   },
   subtitle: { color: '#67717e', fontSize: 13, lineHeight: 20, marginTop: 8 },
+  googleButton: {
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderColor: '#d5dae0',
+    borderRadius: 12,
+    borderWidth: 1,
+    justifyContent: 'center',
+    marginTop: 22,
+    minHeight: 50,
+  },
+  googleButtonText: { color: '#27303c', fontSize: 13, fontWeight: '700' },
+  dividerRow: { alignItems: 'center', flexDirection: 'row', gap: 10, marginTop: 18 },
+  dividerLine: { backgroundColor: '#e3e7eb', flex: 1, height: 1 },
+  dividerText: { color: '#9aa2ac', fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
   roleRow: { flexDirection: 'row', gap: 9, marginTop: 24 },
   roleButton: {
     alignItems: 'center',
