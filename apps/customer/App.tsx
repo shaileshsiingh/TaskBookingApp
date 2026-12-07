@@ -23,7 +23,10 @@ import {
   authClient,
   calculateLineAmount,
   fetchJson,
+  PlaceResult,
   PricingModel,
+  searchPlaces,
+  StaticMapPreview,
 } from '@task-platform/mobile-shared';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -139,6 +142,10 @@ export default function App() {
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [address, setAddress] = useState('');
+  const [pickedLocation, setPickedLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [placeResults, setPlaceResults] = useState<PlaceResult[]>([]);
+  const [isSearchingPlaces, setIsSearchingPlaces] = useState(false);
+  const [placeSearchError, setPlaceSearchError] = useState('');
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
   const [isSavingAddress, setIsSavingAddress] = useState(false);
   const [instructions, setInstructions] = useState('');
@@ -288,6 +295,35 @@ export default function App() {
     }
   };
 
+  const runPlaceSearch = async () => {
+    const query = address.trim();
+    if (query.length < 3) {
+      setPlaceSearchError('Type at least 3 characters, then search.');
+      return;
+    }
+    setIsSearchingPlaces(true);
+    setPlaceSearchError('');
+    try {
+      const results = await searchPlaces(query);
+      setPlaceResults(results);
+      if (results.length === 0) setPlaceSearchError('No matching addresses found.');
+    } catch (searchError) {
+      setPlaceSearchError(
+        searchError instanceof Error ? searchError.message : 'Could not search for an address.',
+      );
+    } finally {
+      setIsSearchingPlaces(false);
+    }
+  };
+
+  const pickPlaceResult = (result: PlaceResult) => {
+    setAddress(result.address);
+    setPickedLocation({ latitude: result.latitude, longitude: result.longitude });
+    setPlaceResults([]);
+    setPlaceSearchError('');
+    setError('');
+  };
+
   const deleteSavedAddress = async (addressId: string) => {
     try {
       await authenticatedFetch(`${apiBaseUrl}/customer/addresses/${encodeURIComponent(addressId)}`, {
@@ -390,6 +426,9 @@ export default function App() {
           time,
           address,
           instructions,
+          ...(pickedLocation
+            ? { latitude: pickedLocation.latitude, longitude: pickedLocation.longitude }
+            : {}),
         }),
       });
 
@@ -411,6 +450,9 @@ export default function App() {
     setDate('');
     setTime('');
     setAddress('');
+    setPickedLocation(null);
+    setPlaceResults([]);
+    setPlaceSearchError('');
     setInstructions('');
     setError('');
     setLastBookingId(null);
@@ -749,7 +791,12 @@ export default function App() {
                     <View key={saved.id} style={styles.addressChip}>
                       <Pressable
                         accessibilityRole="button"
-                        onPress={() => { setAddress(saved.line); setError(''); }}
+                        onPress={() => {
+                          setAddress(saved.line);
+                          setError('');
+                          setPickedLocation(null);
+                          setPlaceResults([]);
+                        }}
                       >
                         <Text numberOfLines={1} style={styles.addressChipText}>
                           {saved.label || saved.line}
@@ -767,16 +814,58 @@ export default function App() {
                   ))}
                 </ScrollView>
               ) : null}
-              <TextInput
-                accessibilityLabel="Service address"
-                autoCapitalize="words"
-                onChangeText={(value) => { setAddress(value); setError(''); }}
-                placeholder="House / building, street, area"
-                placeholderTextColor="#959ea8"
-                returnKeyType="next"
-                style={styles.input}
-                value={address}
-              />
+              <View style={styles.addressSearchRow}>
+                <TextInput
+                  accessibilityLabel="Service address"
+                  autoCapitalize="words"
+                  onChangeText={(value) => {
+                    setAddress(value);
+                    setError('');
+                    setPickedLocation(null);
+                  }}
+                  onSubmitEditing={() => void runPlaceSearch()}
+                  placeholder="House / building, street, area"
+                  placeholderTextColor="#959ea8"
+                  returnKeyType="search"
+                  style={[styles.input, styles.addressSearchInput]}
+                  value={address}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isSearchingPlaces}
+                  onPress={() => void runPlaceSearch()}
+                  style={styles.addressSearchButton}
+                >
+                  <Text style={styles.addressSearchButtonText}>
+                    {isSearchingPlaces ? '…' : 'Search'}
+                  </Text>
+                </Pressable>
+              </View>
+              {placeSearchError ? (
+                <Text accessibilityRole="alert" style={styles.error}>{placeSearchError}</Text>
+              ) : null}
+              {placeResults.length > 0 ? (
+                <View style={styles.placeResultList}>
+                  {placeResults.map((result, index) => (
+                    <Pressable
+                      accessibilityRole="button"
+                      key={`${result.latitude}-${result.longitude}-${index}`}
+                      onPress={() => pickPlaceResult(result)}
+                      style={styles.placeResultItem}
+                    >
+                      <Text numberOfLines={2} style={styles.placeResultText}>{result.label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+              {pickedLocation ? (
+                <View style={styles.mapPreviewWrap}>
+                  <StaticMapPreview
+                    latitude={pickedLocation.latitude}
+                    longitude={pickedLocation.longitude}
+                  />
+                </View>
+              ) : null}
               {address.trim() &&
               !savedAddresses.some((saved) => saved.line === address.trim()) ? (
                 <Pressable
@@ -879,6 +968,14 @@ export default function App() {
                   <Text style={styles.editLink}>Edit</Text>
                 </Pressable>
               </View>
+              {pickedLocation ? (
+                <View style={styles.mapPreviewWrap}>
+                  <StaticMapPreview
+                    latitude={pickedLocation.latitude}
+                    longitude={pickedLocation.longitude}
+                  />
+                </View>
+              ) : null}
               {instructions.trim() ? (
                 <View style={styles.notesBox}>
                   <Text style={styles.reviewLabel}>NOTE FOR THE TEAM</Text>
@@ -1176,6 +1273,33 @@ const styles = StyleSheet.create({
   addressChipRemove: { color: '#687e98', fontSize: 14, fontWeight: '700' },
   saveAddressLink: { alignSelf: 'flex-start', marginTop: 9, paddingVertical: 4 },
   saveAddressText: { color: '#465d7a', fontSize: 11, fontWeight: '700' },
+  addressSearchRow: { flexDirection: 'row', gap: 8 },
+  addressSearchInput: { flex: 1 },
+  addressSearchButton: {
+    alignItems: 'center',
+    backgroundColor: '#e9eef4',
+    borderRadius: 10,
+    justifyContent: 'center',
+    minHeight: 45,
+    paddingHorizontal: 14,
+  },
+  addressSearchButtonText: { color: '#3d546f', fontSize: 12, fontWeight: '700' },
+  placeResultList: {
+    backgroundColor: '#f9fafb',
+    borderColor: '#e3e7eb',
+    borderRadius: 10,
+    borderWidth: 1,
+    marginTop: 8,
+    overflow: 'hidden',
+  },
+  placeResultItem: {
+    borderTopColor: '#e3e7eb',
+    borderTopWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  placeResultText: { color: '#333b45', fontSize: 12 },
+  mapPreviewWrap: { marginTop: 10 },
   instructionLabel: { marginTop: 17 },
   optional: { color: '#a7aeb7', fontSize: 8, fontWeight: '500' },
   multilineInput: { minHeight: 67, paddingTop: 12, textAlignVertical: 'top' },

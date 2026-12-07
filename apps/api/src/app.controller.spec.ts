@@ -1,8 +1,10 @@
+import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthService } from './auth.service.js';
 import { PrismaService } from './prisma.service.js';
+import { PlacesService } from './places.service.js';
 import { RealtimeGateway } from './realtime.gateway.js';
 
 describe('AppController', () => {
@@ -219,6 +221,7 @@ describe('AppController', () => {
         { provide: AuthService, useValue: authService },
         { provide: PrismaService, useValue: prisma },
         { provide: RealtimeGateway, useValue: realtimeGateway },
+        PlacesService,
       ],
     }).compile();
 
@@ -335,6 +338,40 @@ describe('AppController', () => {
           },
         ],
       });
+    });
+
+    it('stores the picked latitude/longitude when an address search result was chosen', async () => {
+      await appController.createBooking({ headers: {} } as never, {
+        ...bookingInput,
+        latitude: 17.4123,
+        longitude: 78.4482,
+      });
+
+      expect(transaction.order.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ latitude: 17.4123, longitude: 78.4482 }),
+        }),
+      );
+    });
+
+    it('stores null coordinates when no location was picked', async () => {
+      await appController.createBooking({ headers: {} } as never, bookingInput);
+
+      expect(transaction.order.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ latitude: null, longitude: null }),
+        }),
+      );
+    });
+
+    it('rejects an out-of-range latitude instead of silently storing it', async () => {
+      await expect(
+        appController.createBooking({ headers: {} } as never, {
+          ...bookingInput,
+          latitude: 200,
+          longitude: 78.4482,
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it('broadcasts an OFFERED assignment to every eligible provider for each requirement', async () => {

@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -15,13 +16,20 @@ import { UserRole } from '@prisma/client';
 import { AdminApiKeyGuard } from './admin-api-key.guard.js';
 import { AppService } from './app.service.js';
 import { AuthService } from './auth.service.js';
+import { PlacesService } from './places.service.js';
 
 @Controller()
 export class AppController {
   constructor(
     private readonly appService: AppService,
     private readonly authService: AuthService,
+    private readonly placesService: PlacesService,
   ) {}
+
+  @Get('places/search')
+  searchPlaces(@Query('q') q?: string) {
+    return this.placesService.search(q ?? '');
+  }
 
   @Get('health')
   getHealth() {

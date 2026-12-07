@@ -33,6 +33,8 @@ type BookingInput = {
   time?: unknown;
   address?: unknown;
   instructions?: unknown;
+  latitude?: unknown;
+  longitude?: unknown;
 };
 
 const activeAssignmentStatuses = [
@@ -1934,6 +1936,23 @@ export class AppService {
     }
     if (!address) throw new BadRequestException('address is required.');
 
+    let latitude: number | undefined;
+    let longitude: number | undefined;
+    if (input.latitude !== undefined || input.longitude !== undefined) {
+      latitude = Number(input.latitude);
+      longitude = Number(input.longitude);
+      if (
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        latitude < -90 ||
+        latitude > 90 ||
+        longitude < -180 ||
+        longitude > 180
+      ) {
+        throw new BadRequestException('latitude/longitude must be valid coordinates.');
+      }
+    }
+
     if (!Array.isArray(input.items) || input.items.length === 0 || input.items.length > 5) {
       throw new BadRequestException('items must contain between 1 and 5 service requirements.');
     }
@@ -1996,6 +2015,8 @@ export class AppService {
           durationMinutes: hours * 60,
           standardDurationMinutes: hours * 60,
           address,
+          latitude: latitude ?? null,
+          longitude: longitude ?? null,
           instructions: instructions || null,
           totalAmountPaise,
           requirements: {

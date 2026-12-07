@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Animated,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -83,6 +84,18 @@ const cancellableStatuses = new Set<AssignmentStatus>([
   'on_the_way',
   'arrived',
 ]);
+
+async function openNavigation(address: string) {
+  // No API key needed -- this just opens the device's own maps app with a
+  // text search, same as tapping a share link. Does not depend on Google
+  // Maps billing being enabled at all.
+  const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+  try {
+    await Linking.openURL(url);
+  } catch {
+    // Non-critical: if no app can handle the link, the tap is just a no-op.
+  }
+}
 
 async function authenticatedFetch<T>(url: string, init?: RequestInit) {
   const cookie = await authClient.getCookie();
@@ -364,6 +377,13 @@ export default function ProviderJobsScreen({
                   {job.hours ? ` · ${job.hours} hr` : ''}
                 </Text>
                 <Text style={styles.address}>{job.address}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => void openNavigation(job.address)}
+                  style={styles.navigateLink}
+                >
+                  <Text style={styles.navigateLinkText}>Navigate ›</Text>
+                </Pressable>
                 {job.instructions ? (
                   <Text style={styles.instructions}>
                     Note: {job.instructions}
@@ -583,6 +603,8 @@ const styles = StyleSheet.create({
   requestClosedStatus: { backgroundColor: '#edeff1', color: '#6d7886' },
   detail: { color: '#67717e', fontSize: 11, marginTop: 14 },
   address: { color: '#27303c', fontSize: 12, lineHeight: 18, marginTop: 7 },
+  navigateLink: { alignSelf: 'flex-start', marginTop: 4 },
+  navigateLinkText: { color: '#1877f2', fontSize: 11, fontWeight: '700' },
   instructions: {
     color: '#67717e',
     fontSize: 11,
