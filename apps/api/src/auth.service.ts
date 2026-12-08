@@ -66,7 +66,15 @@ function createAuth(
     database: prismaAdapter(prisma, { provider: 'postgresql' }),
     user: { modelName: 'authUser' },
     session: { modelName: 'authSession' },
-    account: { modelName: 'authAccount' },
+    account: {
+      modelName: 'authAccount',
+      // Lets a Google sign-in attach to an existing account with the same
+      // email instead of throwing account_not_linked -- expected here since
+      // AUTH_MODE=email already lets people sign up with plain email/password,
+      // so the same person trying Google afterward is the common case, not
+      // an edge case to block.
+      accountLinking: { enabled: true, trustedProviders: ['google'] },
+    },
     verification: { modelName: 'authVerification' },
     emailAndPassword: { enabled: authMode === 'email' },
     ...(googleClientId && googleClientSecret

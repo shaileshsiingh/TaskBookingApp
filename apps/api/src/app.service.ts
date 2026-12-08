@@ -2211,7 +2211,12 @@ export class AppService {
       }
 
       return { order: createdOrder, offeredProviderIds: allOfferedProviderIds };
-    });
+      // Default Prisma interactive-transaction timeout is 5s, which this
+      // transaction (one query per requirement, each scanning eligible
+      // providers) can cross under real network latency -- e.g. Render's
+      // Singapore region talking to Neon's us-east-2 region. Seen failing
+      // in production logs with "Transaction already closed" at ~5.2s.
+    }, { timeout: 15_000 });
 
     if (offeredProviderIds.length > 0) {
       this.realtime.notifyUsers(offeredProviderIds);
