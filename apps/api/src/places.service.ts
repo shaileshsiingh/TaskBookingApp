@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 
 export type PlaceResult = {
   label: string;
@@ -90,21 +95,39 @@ export class PlacesService {
         'Could not reach the address search service.',
         error instanceof Error ? error.stack : String(error),
       );
-      return [];
+      throw new ServiceUnavailableException(
+        'Address search is temporarily unavailable. Please try again.',
+      );
     }
 
     if (!response.ok) {
-      this.logger.error(`Address search failed with HTTP ${response.status}.`);
-      return [];
+      const body = await response.text().catch(() => '');
+      this.logger.error(
+        `Address search failed with HTTP ${response.status}: ${body.slice(0, 300)}`,
+      );
+      throw new ServiceUnavailableException(
+        'Address search is temporarily unavailable. Please try again.',
+      );
     }
 
     let payload: unknown;
     try {
       payload = await response.json();
-    } catch {
-      return [];
+    } catch (error) {
+      this.logger.error(
+        'Address search returned an unreadable response.',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new ServiceUnavailableException(
+        'Address search is temporarily unavailable. Please try again.',
+      );
     }
-    if (!Array.isArray(payload)) return [];
+    if (!Array.isArray(payload)) {
+      this.logger.error('Address search returned an unexpected response shape.');
+      throw new ServiceUnavailableException(
+        'Address search is temporarily unavailable. Please try again.',
+      );
+    }
 
     return (payload as NominatimResult[])
       .map((item) => {

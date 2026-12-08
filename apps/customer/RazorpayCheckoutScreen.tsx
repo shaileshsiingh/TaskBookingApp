@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import { apiBaseUrl, authClient, fetchJson } from '@task-platform/mobile-shared';
 
@@ -153,6 +153,13 @@ export default function RazorpayCheckoutScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.errorText}>{error}</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => onCancel()}
+          style={styles.backButton}
+        >
+          <Text style={styles.backButtonText}>Go back</Text>
+        </Pressable>
       </View>
     );
   }
@@ -183,6 +190,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 24,
   },
-  errorText: { color: '#a44338', fontSize: 13, textAlign: 'center' },
+  errorText: { color: '#a44338', fontSize: 13, textAlign: 'center', marginBottom: 18 },
+  backButton: {
+    alignItems: 'center',
+    backgroundColor: '#1877f2',
+    borderRadius: 12,
+    justifyContent: 'center',
+    minHeight: 48,
+    paddingHorizontal: 24,
+  },
+  backButtonText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   webview: { flex: 1 },
 });

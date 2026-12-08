@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 import { PlacesService } from './places.service.js';
 
 describe('PlacesService', () => {
@@ -65,10 +65,20 @@ describe('PlacesService', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('returns an empty list instead of throwing when Nominatim is unreachable', async () => {
+  it('surfaces a clear error instead of silently returning no results when Nominatim is unreachable', async () => {
     fetchMock.mockRejectedValueOnce(new Error('network down'));
 
-    await expect(service.search('Indiranagar Bengaluru')).resolves.toEqual([]);
+    await expect(service.search('Indiranagar Bengaluru')).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+  });
+
+  it('surfaces a clear error when Nominatim rejects the request (e.g. blocking the server IP)', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('blocked', { status: 403 }));
+
+    await expect(service.search('Indiranagar Bengaluru')).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
   });
 
   it('drops malformed results instead of surfacing invalid coordinates', async () => {
