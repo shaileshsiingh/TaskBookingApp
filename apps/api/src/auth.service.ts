@@ -72,8 +72,18 @@ function createAuth(
       // email instead of throwing account_not_linked -- expected here since
       // AUTH_MODE=email already lets people sign up with plain email/password,
       // so the same person trying Google afterward is the common case, not
-      // an edge case to block.
-      accountLinking: { enabled: true, trustedProviders: ['google'] },
+      // an edge case to block. trustedProviders alone isn't enough: better-auth
+      // separately requires the *existing local* account's email to already be
+      // verified (requireLocalEmailVerified, defaults true) before it'll link --
+      // but our email/password test-mode signup never verifies emails at all,
+      // so every local account would otherwise fail that check regardless of
+      // the Google side. Confirmed by reading node_modules/better-auth's own
+      // oauth2/link-account.mjs rather than relying on docs for this one.
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ['google'],
+        requireLocalEmailVerified: false,
+      },
     },
     verification: { modelName: 'authVerification' },
     emailAndPassword: { enabled: authMode === 'email' },
