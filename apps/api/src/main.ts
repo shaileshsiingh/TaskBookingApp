@@ -25,23 +25,6 @@ async function bootstrap() {
       return;
     }
 
-    // Temporary diagnostic for the Google sign-in redirect issue -- logs
-    // where every /api/auth/* request lands, including the exact Location
-    // header on redirects. Safe to remove once the flow is confirmed fixed.
-    logger.log(`AUTH REQUEST: ${request.method} ${request.originalUrl}`);
-    const originalWriteHead = response.writeHead.bind(response);
-    (response as Response & { writeHead: typeof response.writeHead }).writeHead = ((
-      ...args: Parameters<typeof response.writeHead>
-    ) => {
-      const location = response.getHeader('location');
-      logger.log(
-        `AUTH RESPONSE: ${request.originalUrl} -> status ${args[0]}${
-          location ? `, Location: ${location}` : ''
-        }`,
-      );
-      return originalWriteHead(...args);
-    }) as typeof response.writeHead;
-
     try {
       void toNodeHandler(authService.getAuth())(request, response).catch(
         (error: unknown) => {
