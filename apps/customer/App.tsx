@@ -22,7 +22,9 @@ import {
   AnimatedPressable,
   apiBaseUrl,
   authClient,
+  BrandHero,
   calculateLineAmount,
+  FadeInUp,
   fetchJson,
   PlaceResult,
   PricingModel,
@@ -602,11 +604,11 @@ export default function App() {
 
         {step === 0 ? (
           <>
-            <View style={styles.hero}>
-              <Text style={styles.eyebrow}>YOUR DAY, A LITTLE EASIER</Text>
-              <Text style={styles.title}>Good help makes{'\n'}all the difference.</Text>
-              <Text style={styles.subtitle}>Choose a service and we’ll help you find the right people for the job.</Text>
-            </View>
+            <BrandHero style={styles.hero}>
+              <Text style={styles.heroEyebrow}>YOUR DAY, A LITTLE EASIER</Text>
+              <Text style={styles.heroTitle}>Good help makes{'\n'}all the difference.</Text>
+              <Text style={styles.heroSubtitle}>Choose a service and we’ll help you find the right people for the job.</Text>
+            </BrandHero>
 
             <View style={styles.sectionHeading}>
               <Text style={styles.sectionTitle}>What do you need help with?</Text>
@@ -642,42 +644,44 @@ export default function App() {
             ) : null}
 
             <View style={styles.serviceList}>
-              {visibleServices.map((item) => {
+              {visibleServices.map((item, index) => {
                 const cartEntry = cart.find((entry) => entry.service.id === item.id);
                 const selected = Boolean(cartEntry);
                 return (
-                  <View key={item.id} style={[styles.serviceCard, selected && styles.serviceCardSelected]}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      onPress={() => toggleCartItem(item)}
-                      style={styles.serviceCardTouchable}
-                    >
-                      <View style={[styles.serviceIcon, { backgroundColor: item.color }]}>
-                        <Text style={styles.serviceIconText}>{item.icon}</Text>
-                      </View>
-                      <View style={styles.serviceCopy}>
-                        <Text style={styles.serviceName}>{item.name}</Text>
-                        <Text style={styles.serviceDetail}>{item.detail}</Text>
-                        <Text style={styles.servicePrice}>{formatPrice(item.price)} <Text style={styles.priceUnit}>/ person / hour</Text></Text>
-                      </View>
-                      <View style={[styles.checkbox, selected && styles.checkboxSelected]}>
-                        {selected ? <Text style={styles.checkboxMark}>✓</Text> : null}
-                      </View>
-                    </Pressable>
-                    {cartEntry ? (
-                      <View style={styles.cartStepperRow}>
-                        <Text style={styles.counterLabel}>People needed</Text>
-                        <Counter
-                          label={`${item.name} people`}
-                          value={cartEntry.people}
-                          minimum={1}
-                          maximum={maximumPeople}
-                          onChange={(value) => updateCartPeople(item.id, value)}
-                        />
-                      </View>
-                    ) : null}
-                  </View>
+                  <FadeInUp key={item.id} delay={Math.min(index, 6) * 50}>
+                    <View style={[styles.serviceCard, selected && styles.serviceCardSelected]}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        onPress={() => toggleCartItem(item)}
+                        style={styles.serviceCardTouchable}
+                      >
+                        <View style={[styles.serviceIcon, { backgroundColor: item.color }]}>
+                          <Text style={styles.serviceIconText}>{item.icon}</Text>
+                        </View>
+                        <View style={styles.serviceCopy}>
+                          <Text style={styles.serviceName}>{item.name}</Text>
+                          <Text style={styles.serviceDetail}>{item.detail}</Text>
+                          <Text style={styles.servicePrice}>{formatPrice(item.price)} <Text style={styles.priceUnit}>/ person / hour</Text></Text>
+                        </View>
+                        <View style={[styles.checkbox, selected && styles.checkboxSelected]}>
+                          {selected ? <Text style={styles.checkboxMark}>✓</Text> : null}
+                        </View>
+                      </Pressable>
+                      {cartEntry ? (
+                        <View style={styles.cartStepperRow}>
+                          <Text style={styles.counterLabel}>People needed</Text>
+                          <Counter
+                            label={`${item.name} people`}
+                            value={cartEntry.people}
+                            minimum={1}
+                            maximum={maximumPeople}
+                            onChange={(value) => updateCartPeople(item.id, value)}
+                          />
+                        </View>
+                      ) : null}
+                    </View>
+                  </FadeInUp>
                 );
               })}
             </View>
@@ -1057,7 +1061,7 @@ export default function App() {
 
         {step === 3 ? (
           <View style={styles.confirmation}>
-            <View style={styles.successIcon}><Text style={styles.successCheck}>✓</Text></View>
+            <BouncyCheck />
             <Text style={styles.eyebrow}>REQUEST SAVED</Text>
             <Text style={styles.confirmTitle}>Your booking request is saved.</Text>
             <Text style={styles.confirmText}>
@@ -1125,6 +1129,25 @@ export default function App() {
         </Animated.View>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+function BouncyCheck() {
+  const scale = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.spring(scale, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 14,
+      bounciness: 16,
+    }).start();
+  }, [scale]);
+
+  return (
+    <Animated.View style={[styles.successIcon, { transform: [{ scale }] }]}>
+      <Text style={styles.successCheck}>✓</Text>
+    </Animated.View>
   );
 }
 
@@ -1238,7 +1261,20 @@ const styles = StyleSheet.create({
   progressTrackActive: { backgroundColor: '#435a77' },
   progressLabel: { color: '#9aa2ac', fontSize: 10, fontWeight: '500' },
   progressLabelActive: { color: '#3a4f69', fontWeight: '700' },
-  hero: { backgroundColor: '#e3e9f0', borderRadius: 22, marginBottom: 25, overflow: 'hidden', paddingHorizontal: 20, paddingTop: 21, paddingBottom: 23 },
+  hero: {
+    marginBottom: 25,
+    paddingHorizontal: 20,
+    paddingTop: 21,
+    paddingBottom: 23,
+    shadowColor: '#1b2b55',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.2,
+    shadowRadius: 18,
+    elevation: 5,
+  },
+  heroEyebrow: { color: 'rgba(255,255,255,0.78)', fontSize: 10, fontWeight: '700', letterSpacing: 1.35, marginBottom: 11 },
+  heroTitle: { color: '#fff', fontSize: 31, fontWeight: '700', letterSpacing: -0.8, lineHeight: 38, marginBottom: 9 },
+  heroSubtitle: { color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: 20 },
   eyebrow: { color: '#52657d', fontSize: 10, fontWeight: '700', letterSpacing: 1.35, marginBottom: 11 },
   title: { color: '#1b2837', fontSize: 31, fontWeight: '700', letterSpacing: -0.8, lineHeight: 38, marginBottom: 9 },
   subtitle: { color: '#67717e', fontSize: 13, lineHeight: 20, marginBottom: 21 },
@@ -1252,7 +1288,18 @@ const styles = StyleSheet.create({
   categoryChipText: { color: '#434d59', fontSize: 12, fontWeight: '600' },
   categoryChipTextSelected: { color: '#fff' },
   serviceList: { gap: 10, marginBottom: 14 },
-  serviceCard: { backgroundColor: '#fff', borderColor: '#e2e6ea', borderRadius: 16, borderWidth: 1, padding: 14 },
+  serviceCard: {
+    backgroundColor: '#fff',
+    borderColor: '#e2e6ea',
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 14,
+    shadowColor: '#2a3647',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 1,
+  },
   serviceCardSelected: { borderColor: '#61758d', borderWidth: 1.5, backgroundColor: '#fbfcfd' },
   serviceCardTouchable: { alignItems: 'center', flexDirection: 'row' },
   serviceIcon: { alignItems: 'center', borderRadius: 13, height: 47, justifyContent: 'center', marginRight: 12, width: 47 },
@@ -1304,7 +1351,19 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: '#fff', fontSize: 14, fontWeight: '700' },
   primaryButtonArrow: { color: '#dbe3ec', fontSize: 19, marginLeft: 10 },
   disclaimer: { color: '#939ca6', fontSize: 10, lineHeight: 15, marginTop: 12, textAlign: 'center' },
-  sectionCard: { backgroundColor: '#fff', borderColor: '#e3e7eb', borderRadius: 16, borderWidth: 1, marginBottom: 12, padding: 15 },
+  sectionCard: {
+    backgroundColor: '#fff',
+    borderColor: '#e3e7eb',
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: 12,
+    padding: 15,
+    shadowColor: '#2a3647',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 1,
+  },
   sectionCardHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   fieldLabel: { color: '#89939f', fontSize: 9, fontWeight: '700', letterSpacing: 1.1, marginBottom: 8 },
   selectedService: { color: '#27303c', fontSize: 14, fontWeight: '700' },
@@ -1439,7 +1498,19 @@ const styles = StyleSheet.create({
   successCheck: { color: '#3d546f', fontSize: 28, fontWeight: '600' },
   confirmTitle: { color: '#1b2837', fontSize: 29, fontWeight: '700', letterSpacing: -0.7, marginBottom: 9 },
   confirmText: { color: '#67717e', fontSize: 13, lineHeight: 20, marginBottom: 21 },
-  confirmCard: { backgroundColor: '#fff', borderColor: '#e3e7eb', borderRadius: 16, borderWidth: 1, marginBottom: 13, padding: 15 },
+  confirmCard: {
+    backgroundColor: '#fff',
+    borderColor: '#e3e7eb',
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: 13,
+    padding: 15,
+    shadowColor: '#2a3647',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 1,
+  },
   confirmTop: { alignItems: 'center', flexDirection: 'row' },
   confirmAddressLabel: { marginTop: 12 },
 });

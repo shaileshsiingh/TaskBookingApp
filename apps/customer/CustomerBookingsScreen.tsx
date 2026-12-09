@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Animated,
   Pressable,
@@ -16,7 +15,9 @@ import {
   apiBaseUrl,
   authClient,
   connectRealtime,
+  FadeInUp,
   fetchJson,
+  Skeleton,
 } from '@task-platform/mobile-shared';
 
 type ProviderReview = {
@@ -384,7 +385,15 @@ export default function CustomerBookingsScreen({
         ) : null}
 
         {isLoading ? (
-          <ActivityIndicator color="#3d546f" style={styles.loader} />
+          <>
+            {[0, 1, 2].map((key) => (
+              <View key={key} style={styles.bookingCard}>
+                <Skeleton width="55%" height={13} />
+                <Skeleton width="40%" height={11} style={{ marginTop: 10 }} />
+                <Skeleton width="90%" height={11} style={{ marginTop: 14 }} />
+              </View>
+            ))}
+          </>
         ) : bookings.length === 0 ? (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyTitle}>No bookings yet</Text>
@@ -393,8 +402,9 @@ export default function CustomerBookingsScreen({
             </Text>
           </View>
         ) : (
-          bookings.map((booking) => (
-            <View key={booking.id} style={styles.bookingCard}>
+          bookings.map((booking, index) => (
+            <FadeInUp key={booking.id} delay={Math.min(index, 6) * 60}>
+            <View style={styles.bookingCard}>
               <View style={styles.bookingTop}>
                 <View style={styles.bookingTitleCopy}>
                   <Text style={styles.bookingDate}>
@@ -714,6 +724,7 @@ export default function CustomerBookingsScreen({
                 )
               ) : null}
             </View>
+            </FadeInUp>
           ))
         )}
       </ScrollView>
@@ -782,7 +793,6 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   syncBadgeText: { color: '#2f6b43', fontSize: 10, fontWeight: '700' },
-  loader: { marginTop: 34 },
   error: {
     backgroundColor: '#fff4f1',
     borderRadius: 10,
@@ -809,6 +819,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginTop: 17,
     padding: 15,
+    shadowColor: '#2a3647',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 1,
   },
   bookingTop: { alignItems: 'flex-start', flexDirection: 'row', gap: 8 },
   bookingTitleCopy: { flex: 1 },

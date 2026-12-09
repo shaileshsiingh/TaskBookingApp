@@ -9,7 +9,13 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { authClient } from '@task-platform/mobile-shared';
+import {
+  AnimatedPressable,
+  authClient,
+  BrandHero,
+  FadeInUp,
+  PulsingBrandMark,
+} from '@task-platform/mobile-shared';
 
 export type AuthProfileInput = {
   name?: string;
@@ -232,13 +238,13 @@ export default function AuthScreen({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.brandMark}>
-            <Text style={styles.brandLetter}>T</Text>
-          </View>
-          <Text style={styles.brandName}>Taskly</Text>
-          <Text style={styles.eyebrow}>ALMOST THERE</Text>
-          <Text style={styles.title}>Add your mobile number.</Text>
-          <Text style={styles.subtitle}>We use this to reach you about your bookings.</Text>
+          <BrandHero style={styles.hero}>
+            <PulsingBrandMark />
+            <Text style={styles.heroBrandName}>Taskly</Text>
+            <Text style={styles.heroEyebrow}>ALMOST THERE</Text>
+            <Text style={styles.heroTitle}>Add your mobile number.</Text>
+            <Text style={styles.heroSubtitle}>We use this to reach you about your bookings.</Text>
+          </BrandHero>
           <View style={styles.card}>
             <Text style={styles.fieldLabel}>MOBILE NUMBER</Text>
             <TextInput
@@ -277,33 +283,35 @@ export default function AuthScreen({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.brandMark}>
-          <Text style={styles.brandLetter}>T</Text>
-        </View>
-        <Text style={styles.brandName}>Taskly</Text>
-        <Text style={styles.eyebrow}>SIGN IN OR CREATE AN ACCOUNT</Text>
-        <Text style={styles.title}>A better day starts here.</Text>
-        <Text style={styles.subtitle}>
-          {emailPasswordMode
-            ? 'Use your email and password to continue.'
-            : 'Verify your mobile number with a one-time code.'}
-        </Text>
-
-        <Pressable
-          accessibilityRole="button"
-          disabled={isGoogleSigningIn}
-          onPress={() => void handleGoogleSignIn()}
-          style={[styles.googleButton, isGoogleSigningIn && styles.buttonDisabled]}
-        >
-          <Text style={styles.googleButtonText}>
-            {isGoogleSigningIn ? 'Opening Google…' : 'Continue with Google'}
+        <BrandHero style={styles.hero}>
+          <PulsingBrandMark />
+          <Text style={styles.heroBrandName}>Taskly</Text>
+          <Text style={styles.heroEyebrow}>SIGN IN OR CREATE AN ACCOUNT</Text>
+          <Text style={styles.heroTitle}>A better day starts here.</Text>
+          <Text style={styles.heroSubtitle}>
+            {emailPasswordMode
+              ? 'Use your email and password to continue.'
+              : 'Verify your mobile number with a one-time code.'}
           </Text>
-        </Pressable>
-        <View style={styles.dividerRow}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>OR</Text>
-          <View style={styles.dividerLine} />
-        </View>
+        </BrandHero>
+
+        <FadeInUp delay={80}>
+          <AnimatedPressable
+            accessibilityRole="button"
+            disabled={isGoogleSigningIn}
+            onPress={() => void handleGoogleSignIn()}
+            style={[styles.googleButton, isGoogleSigningIn && styles.buttonDisabled]}
+          >
+            <Text style={styles.googleButtonText}>
+              {isGoogleSigningIn ? 'Opening Google…' : 'Continue with Google'}
+            </Text>
+          </AnimatedPressable>
+          <View style={styles.dividerRow}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>OR</Text>
+            <View style={styles.dividerLine} />
+          </View>
+        </FadeInUp>
 
         {emailPasswordMode ? (
           <View style={styles.roleRow}>
@@ -338,7 +346,7 @@ export default function AuthScreen({
           </View>
         ) : null}
 
-        <View style={styles.card}>
+        <FadeInUp delay={150} style={styles.card}>
           {emailPasswordMode ? (
             <>
               {(!isSignIn || profileSetupRequired) ? (
@@ -464,7 +472,7 @@ export default function AuthScreen({
               />
             </>
           ) : null}
-        </View>
+        </FadeInUp>
 
         {error ? (
           <Text accessibilityRole="alert" style={styles.error}>
@@ -537,50 +545,56 @@ function PrimaryButton({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
       style={[styles.primaryButton, disabled && styles.buttonDisabled]}
     >
       <Text style={styles.primaryText}>{label}</Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { backgroundColor: '#f5f6f8', flex: 1 },
-  content: { flexGrow: 1, padding: 22, paddingBottom: 36, paddingTop: 56 },
-  brandMark: {
-    alignItems: 'center',
-    backgroundColor: '#1877f2',
-    borderRadius: 13,
-    height: 44,
-    justifyContent: 'center',
-    width: 44,
+  screen: { backgroundColor: '#f1f3f6', flex: 1 },
+  content: { flexGrow: 1, padding: 22, paddingBottom: 36, paddingTop: 44 },
+  hero: {
+    paddingHorizontal: 22,
+    paddingTop: 30,
+    paddingBottom: 26,
+    shadowColor: '#1b2b55',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.22,
+    shadowRadius: 20,
+    elevation: 6,
   },
-  brandLetter: { color: '#fff', fontSize: 20, fontWeight: '700' },
-  brandName: {
-    color: '#1877f2',
+  heroBrandName: {
+    color: '#fff',
     fontSize: 18,
     fontWeight: '700',
-    marginTop: 10,
+    marginTop: 12,
   },
-  eyebrow: {
-    color: '#6a7684',
+  heroEyebrow: {
+    color: 'rgba(255,255,255,0.75)',
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 1.1,
-    marginTop: 36,
+    marginTop: 22,
   },
-  title: {
-    color: '#1b2837',
-    fontSize: 30,
+  heroTitle: {
+    color: '#fff',
+    fontSize: 29,
     fontWeight: '700',
     letterSpacing: -0.7,
-    marginTop: 9,
+    marginTop: 8,
   },
-  subtitle: { color: '#67717e', fontSize: 13, lineHeight: 20, marginTop: 8 },
+  heroSubtitle: {
+    color: 'rgba(255,255,255,0.82)',
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: 8,
+  },
   googleButton: {
     alignItems: 'center',
     backgroundColor: '#fff',

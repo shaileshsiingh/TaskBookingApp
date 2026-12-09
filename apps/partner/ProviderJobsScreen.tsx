@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Animated,
   Linking,
@@ -18,7 +17,9 @@ import {
   apiBaseUrl,
   authClient,
   connectRealtime,
+  FadeInUp,
   fetchJson,
+  Skeleton,
 } from '@task-platform/mobile-shared';
 
 type AssignmentStatus =
@@ -343,7 +344,15 @@ export default function ProviderJobsScreen({
         ) : null}
 
         {isLoading ? (
-          <ActivityIndicator color="#3d546f" style={styles.loader} />
+          <>
+            {[0, 1, 2].map((key) => (
+              <View key={key} style={styles.jobCard}>
+                <Skeleton width="50%" height={13} />
+                <Skeleton width="35%" height={11} style={{ marginTop: 10 }} />
+                <Skeleton width="85%" height={11} style={{ marginTop: 14 }} />
+              </View>
+            ))}
+          </>
         ) : jobs.length === 0 ? (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyTitle}>No assigned jobs yet</Text>
@@ -352,11 +361,12 @@ export default function ProviderJobsScreen({
             </Text>
           </View>
         ) : (
-          jobs.map((job) => {
+          jobs.map((job, index) => {
             const action = nextAction[job.status];
             const isUpdating = updatingId === job.id;
             return (
-              <View key={job.id} style={styles.jobCard}>
+              <FadeInUp key={job.id} delay={Math.min(index, 6) * 60}>
+              <View style={styles.jobCard}>
                 <View style={styles.jobTop}>
                   <View style={styles.jobHeading}>
                     <Text style={styles.jobName}>{job.serviceName}</Text>
@@ -451,6 +461,7 @@ export default function ProviderJobsScreen({
                   </Pressable>
                 ) : null}
               </View>
+              </FadeInUp>
             );
           })
         )}
@@ -558,7 +569,6 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { color: '#1b2837', fontSize: 17, fontWeight: '700' },
   refresh: { color: '#3d546f', fontSize: 12, fontWeight: '700' },
-  loader: { marginTop: 34 },
   error: {
     backgroundColor: '#fff4f1',
     borderRadius: 10,
@@ -584,6 +594,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 12,
     padding: 15,
+    shadowColor: '#2a3647',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 1,
   },
   jobTop: { alignItems: 'flex-start', flexDirection: 'row', gap: 8 },
   jobHeading: { flex: 1 },

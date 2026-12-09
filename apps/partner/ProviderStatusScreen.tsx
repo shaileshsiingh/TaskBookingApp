@@ -1,5 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { AnimatedPressable, BrandHero, PulsingBrandMark } from '@task-platform/mobile-shared';
+
+const PARTNER_GRADIENT = ['#0891b2', '#1877f2'] as const;
 
 type ProviderStatusScreenProps = {
   error: string;
@@ -17,12 +20,12 @@ export default function ProviderStatusScreen({
   return (
     <View style={styles.screen}>
       <StatusBar style="dark" />
-      <View style={styles.brandMark}>
-        <Text style={styles.brandLetter}>T</Text>
-      </View>
-      <Text style={styles.brandName}>Taskly Partner</Text>
-      <Text style={styles.eyebrow}>PROVIDER ACCOUNT</Text>
-      <Text style={styles.title}>Welcome, {name}.</Text>
+      <BrandHero colors={PARTNER_GRADIENT} style={styles.hero}>
+        <PulsingBrandMark />
+        <Text style={styles.heroBrandName}>Taskly Partner</Text>
+        <Text style={styles.heroEyebrow}>PROVIDER ACCOUNT</Text>
+        <Text style={styles.heroTitle}>Welcome, {name}.</Text>
+      </BrandHero>
       <View style={styles.statusCard}>
         <Text style={styles.statusTitle}>
           {verified ? 'Provider verified' : 'Application received'}
@@ -38,48 +41,49 @@ export default function ProviderStatusScreen({
           {error}
         </Text>
       ) : null}
-      <Pressable accessibilityRole="button" onPress={onSignOut} style={styles.button}>
+      <AnimatedPressable accessibilityRole="button" onPress={onSignOut} style={styles.button}>
         <Text style={styles.buttonText}>Sign out</Text>
-      </Pressable>
+      </AnimatedPressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
-    backgroundColor: '#f5f6f8',
+    backgroundColor: '#f1f3f6',
     flex: 1,
     justifyContent: 'center',
     padding: 24,
   },
-  brandMark: {
-    alignItems: 'center',
-    backgroundColor: '#1877f2',
-    borderRadius: 13,
-    height: 44,
-    justifyContent: 'center',
-    width: 44,
+  hero: {
+    paddingHorizontal: 20,
+    paddingTop: 26,
+    paddingBottom: 22,
+    shadowColor: '#0b3a4a',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.22,
+    shadowRadius: 20,
+    elevation: 6,
   },
-  brandLetter: { color: '#fff', fontSize: 20, fontWeight: '700' },
-  brandName: {
-    color: '#1877f2',
+  heroBrandName: {
+    color: '#fff',
     fontSize: 18,
     fontWeight: '700',
     marginTop: 10,
   },
-  eyebrow: {
-    color: '#6a7684',
+  heroEyebrow: {
+    color: 'rgba(255,255,255,0.75)',
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 1.1,
-    marginTop: 42,
+    marginTop: 18,
   },
-  title: {
-    color: '#1b2837',
-    fontSize: 29,
+  heroTitle: {
+    color: '#fff',
+    fontSize: 27,
     fontWeight: '700',
     letterSpacing: -0.7,
-    marginTop: 9,
+    marginTop: 7,
   },
   statusCard: {
     backgroundColor: '#fff',
@@ -88,6 +92,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginTop: 21,
     padding: 17,
+    shadowColor: '#2a3647',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 1,
   },
   statusTitle: { color: '#22354d', fontSize: 14, fontWeight: '700' },
   statusText: { color: '#67717e', fontSize: 12, lineHeight: 18, marginTop: 7 },
