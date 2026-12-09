@@ -77,6 +77,19 @@ function createAuth(
     },
     verification: { modelName: 'authVerification' },
     emailAndPassword: { enabled: authMode === 'email' },
+    advanced: {
+      // The Expo OAuth flow's state-verification cookie is set on our
+      // domain at /expo-authorization-proxy, then has to survive a
+      // redirect out to Google and back before /callback/google can read
+      // it -- a genuinely cross-site round trip. The default SameSite=Lax
+      // doesn't reliably survive that in the ephemeral browser session
+      // Expo's WebBrowser opens, which showed up as "State not found" in
+      // production. None+Secure is the config this specific flow needs;
+      // our own mobile API calls don't rely on automatic cookie sending
+      // anyway (they attach the session cookie as a header manually), so
+      // this doesn't loosen anything that actually matters elsewhere.
+      defaultCookieAttributes: { sameSite: 'none', secure: true },
+    },
     ...(googleClientId && googleClientSecret
       ? {
           socialProviders: {

@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
-    "@better-auth/expo": "^1.7.7",
-    "better-auth": "^1.7.7",
+    "@better-auth/expo": "^1.7.30",
+    "better-auth": "^1.7.30",
     "socket.io-client": "^4.8.4"
   },
   "peerDependencies": {
