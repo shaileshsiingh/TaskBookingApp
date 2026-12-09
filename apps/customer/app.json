@@ -29,6 +29,11 @@
       "expo-secure-store",
       "expo-status-bar",
       "expo-web-browser"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "9660a553-2eab-46df-86cd-67334c0aa81b"
+      }
+    }
   }
 }
