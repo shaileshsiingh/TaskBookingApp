@@ -1,0 +1,460 @@
+<title>Taskly Build Status</title>
+<style>
+  :root {
+    --bg: #f5f6f1;
+    --surface: #ffffff;
+    --surface-alt: #edf3ea;
+    --border: #e1e7dd;
+    --text: #1d3526;
+    --text-muted: #65715f;
+    --brand: #244c38;
+    --brand-contrast: #ffffff;
+    --status-done: #2f6b43;
+    --status-done-bg: #e6f0e7;
+    --status-wait: #a9690f;
+    --status-wait-bg: #faf0dc;
+    --status-later: #6c756a;
+    --status-later-bg: #edefe9;
+    --rule: #dde3d7;
+    --link-bg: #ffffff;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #10180f;
+      --surface: #16201b;
+      --surface-alt: #1c2a21;
+      --border: #2b3a30;
+      --text: #ebf1e9;
+      --text-muted: #9fae9a;
+      --brand: #7ec194;
+      --brand-contrast: #10180f;
+      --status-done: #8fd0a1;
+      --status-done-bg: #1c3425;
+      --status-wait: #e9b668;
+      --status-wait-bg: #3a2e14;
+      --status-later: #9aa696;
+      --status-later-bg: #222b21;
+      --rule: #263128;
+      --link-bg: #16201b;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #10180f;
+    --surface: #16201b;
+    --surface-alt: #1c2a21;
+    --border: #2b3a30;
+    --text: #ebf1e9;
+    --text-muted: #9fae9a;
+    --brand: #7ec194;
+    --brand-contrast: #10180f;
+    --status-done: #8fd0a1;
+    --status-done-bg: #1c3425;
+    --status-wait: #e9b668;
+    --status-wait-bg: #3a2e14;
+    --status-later: #9aa696;
+    --status-later-bg: #222b21;
+    --rule: #263128;
+    --link-bg: #16201b;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Work Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    margin: 0;
+    padding: 56px 20px 90px;
+  }
+
+  .sheet { max-width: 760px; margin: 0 auto; }
+
+  .eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand); flex: none; }
+
+  h1 {
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 600;
+    font-size: clamp(34px, 5vw, 46px);
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+    margin: 14px 0 10px;
+    text-wrap: balance;
+  }
+
+  .subhead { font-size: 17px; color: var(--text-muted); max-width: 58ch; margin: 0 0 36px; }
+
+  section { margin-bottom: 46px; }
+
+  h2 {
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 600;
+    font-size: 25px;
+    margin: 0 0 6px;
+    letter-spacing: -0.005em;
+  }
+
+  .section-note { color: var(--text-muted); font-size: 14.5px; margin: 0 0 22px; max-width: 60ch; }
+
+  /* Try-it links */
+  .try-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; }
+
+  .try-card {
+    background: var(--link-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .try-card .kind {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--status-done);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .try-card .kind::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--status-done);
+  }
+
+  .try-card h4 { font-family: "Fraunces", Georgia, serif; font-size: 19px; font-weight: 600; margin: 0; }
+  .try-card p { margin: 0; font-size: 14px; color: var(--text-muted); }
+
+  .try-link {
+    margin-top: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--brand);
+    color: var(--brand-contrast);
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 10px 15px;
+    border-radius: 9px;
+    width: fit-content;
+  }
+
+  .try-link::after { content: "\2192"; }
+
+  .try-note {
+    background: var(--surface-alt);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+  }
+
+  .try-note strong { color: var(--text); }
+
+  /* Numbered walkthrough */
+  .walkthrough { list-style: none; margin: 0; padding: 0; counter-reset: step; display: grid; gap: 0; }
+
+  .walkthrough li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 30px 1fr;
+    gap: 14px;
+    padding: 14px 0;
+    border-top: 1px solid var(--rule);
+    font-size: 14.5px;
+  }
+
+  .walkthrough li:first-child { border-top: none; }
+
+  .walkthrough li::before {
+    content: counter(step);
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 13px;
+    color: var(--brand);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .walkthrough li span { color: var(--text-muted); display: block; margin-top: 2px; font-size: 13.5px; }
+  .walkthrough li strong { color: var(--text); }
+
+  /* Summary strip */
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 44px;
+  }
+
+  .summary-cell { background: var(--surface); padding: 16px 18px; }
+  .summary-cell .label { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
+  .summary-cell .value { font-family: "Fraunces", Georgia, serif; font-size: 18px; font-weight: 600; }
+  .summary-cell.done .value { color: var(--status-done); }
+  .summary-cell.wait .value { color: var(--status-wait); }
+
+  .group { border-left: 2px solid var(--border); padding-left: 20px; margin-bottom: 26px; }
+  .group:last-child { margin-bottom: 0; }
+
+  .group h3 { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 12px; }
+
+  .checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+  .checklist li { display: flex; gap: 10px; align-items: baseline; font-size: 15px; }
+  .checklist .mark { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--status-done-bg); color: var(--status-done); display: inline-flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1; transform: translateY(1px); }
+
+  .pending-list { display: grid; gap: 16px; }
+  .pending-item { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; }
+
+  .chip { font-family: "IBM Plex Mono", monospace; font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; white-space: nowrap; margin-top: 2px; }
+  .chip.wait { background: var(--status-wait-bg); color: var(--status-wait); }
+  .chip.later { background: var(--status-later-bg); color: var(--status-later); }
+
+  .pending-item .copy strong { font-size: 15.5px; display: block; margin-bottom: 2px; }
+  .pending-item .copy span { font-size: 14px; color: var(--text-muted); }
+
+  .creds { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .cred-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+  .cred-card h4 { font-family: "Fraunces", Georgia, serif; font-size: 16.5px; margin: 0 0 10px; font-weight: 600; }
+  .cred-card ol { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--text-muted); display: grid; gap: 6px; }
+  .cred-card ol li::marker { font-family: "IBM Plex Mono", monospace; color: var(--brand); }
+
+  .signoff { border-top: 1px solid var(--rule); padding-top: 22px; font-size: 15px; color: var(--text-muted); }
+  .signoff strong { color: var(--text); }
+
+  @media (max-width: 640px) {
+    .summary-strip { grid-template-columns: 1fr; }
+    .creds { grid-template-columns: 1fr; }
+    .try-grid { grid-template-columns: 1fr; }
+    body { padding: 40px 16px 70px; }
+  }
+
+  @media print {
+    :root { color-scheme: light; }
+    body { background: #f5f6f1 !important; color: #1d3526 !important; padding: 0; }
+    .try-link { background: #244c38 !important; color: #fff !important; }
+    section, .try-card, .cred-card { break-inside: avoid; }
+    a[href]::after { content: " (" attr(href) ")"; font-size: 11px; color: #65715f; }
+  }
+</style>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+
+<div class="sheet">
+  <p class="eyebrow"><span class="dot"></span>Taskly &middot; Workforce booking platform &middot; build note</p>
+  <h1>Where the build stands.</h1>
+  <p class="subhead">In plain words: everything you asked for in your written spec is built and working. A handful of things need an account or a payment from your side before they can go further &mdash; that list comes first, then what's already done.</p>
+
+  <section>
+    <h2>What we need from you</h2>
+    <p class="section-note">Six things to go do. None of them take long, and nothing else is blocked on anything besides these.</p>
+    <ol class="walkthrough">
+      <li><strong>Sign up at razorpay.com</strong> (or Cashfree) &rarr; generate API keys &rarr; send them over.<span>Lets customers actually pay by card/UPI. Cash payments already work today without this.</span></li>
+      <li><strong>Go to console.cloud.google.com</strong> &rarr; create a project &rarr; turn on billing &rarr; enable the Maps APIs &rarr; create an API key &rarr; send it over.<span>Lets customers search for an address and see it on a map, instead of typing it blind.</span></li>
+      <li><strong>Log into your MSG91 account</strong> (or Twilio, if you'd rather switch providers) &rarr; turn on WhatsApp &rarr; submit a message template for approval &rarr; send over the approved template once it clears.<span>Lets people sign up with a WhatsApp code instead of email and password.</span></li>
+      <li><strong>In that same Google Cloud project</strong> &rarr; set up the OAuth consent screen &rarr; create a Web OAuth Client ID &rarr; send over the Client ID and Secret.<span>Lets people sign in with their Google account.</span></li>
+      <li><strong>Enroll at developer.apple.com/programs</strong> &rarr; pay the $99/year.<span>The only way to get the app onto an iPhone, even just for testing &mdash; no way around this one, Apple requires it.</span></li>
+      <li><strong>Log into Render</strong> &rarr; upgrade the service's plan from free to paid.<span>The free plan hit its usage limit and paused itself (see below) &mdash; upgrading brings the dashboard and app back online right away.</span></li>
+    </ol>
+    <p class="section-note" style="margin-top: 20px; margin-bottom: 8px;"><strong style="color: var(--text);">One more, not urgent yet:</strong></p>
+    <ol class="walkthrough">
+      <li><strong>Sign up at play.google.com/console</strong> &rarr; pay the one-time $25.<span>Only needed later, when you're ready to list the app properly on the Play Store instead of sharing the install link you have today.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Hosting is paused right now</h2>
+    <p class="section-note">Worth knowing before you click anything below &mdash; item 6 above fixes this.</p>
+    <div class="try-note" style="background: var(--status-wait-bg); color: var(--status-wait);">
+      <strong style="color: inherit;">The free hosting tier hit its monthly usage limit</strong> and paused itself &mdash; this is a billing/plan limit, not a bug in the app. It resumes automatically next billing cycle, or immediately if the plan is upgraded (a small monthly cost). Until then, the admin dashboard link below won't load, and the Android app will install fine but won't be able to reach the server. Nothing was lost &mdash; your dev/test database and all the work described below are untouched and waiting.
+    </div>
+  </section>
+
+  <section>
+    <h2>Now two separate apps, as you asked</h2>
+    <p class="section-note">You asked for customers and partners to each have their own app, not one app with a switch inside it. That's done.</p>
+    <div class="group" style="border-left-color: var(--brand);">
+      <h3>What changed</h3>
+      <ul class="checklist">
+        <li><span class="mark">&#10003;</span>Two separate apps now &mdash; a customer app and a partner app, each with its own name and icon</li>
+        <li><span class="mark">&#10003;</span>No more "I need help" / "I provide services" choice at sign-up &mdash; the app itself decides, not an account setting</li>
+        <li><span class="mark">&#10003;</span>If someone signs into the wrong one (a partner account opening the customer app, say), it says so plainly instead of breaking</li>
+        <li><span class="mark">&#10003;</span>Both still talk to the same one backend and the same admin dashboard &mdash; nothing about bookings, matching, or the admin panel changed underneath</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Try it yourself</h2>
+    <p class="section-note">The two apps above are built and tested, but not yet packaged into install links &mdash; that's the very next step. The dashboard link needs hosting resumed first.</p>
+    <div class="try-grid">
+      <div class="try-card">
+        <span class="kind">Android app</span>
+        <h4>Customer app</h4>
+        <p>Built and tested. An install link will follow once it's packaged &mdash; no Play Store needed, same as before.</p>
+        <a class="try-link" href="#" style="opacity: 0.55; pointer-events: none;">Install link coming next</a>
+      </div>
+      <div class="try-card">
+        <span class="kind">Android app</span>
+        <h4>Partner app</h4>
+        <p>Built and tested. An install link will follow once it's packaged &mdash; no Play Store needed, same as before.</p>
+        <a class="try-link" href="#" style="opacity: 0.55; pointer-events: none;">Install link coming next</a>
+      </div>
+      <div class="try-card">
+        <span class="kind">Web dashboard</span>
+        <h4>Operations / admin panel</h4>
+        <p>This one is directly hosted on the paused service, so the link itself won't load at all until hosting resumes.</p>
+        <a class="try-link" href="https://taskbookingapp-admin.onrender.com" style="opacity: 0.55; pointer-events: none;">Temporarily unavailable</a>
+      </div>
+    </div>
+    <p class="try-note"><strong>Note:</strong> once hosting resumes, the very first tap after a quiet period can still take 30&ndash;60 seconds to wake up &mdash; that's normal free-tier behaviour, separate from the pause above. iOS is dev-tested but not yet shippable to a device that isn't ours &mdash; item 5 at the very top fixes that.</p>
+  </section>
+
+  <section>
+    <h2>Built to your spec</h2>
+    <p class="section-note">The single most important rule in your document, built exactly as written.</p>
+    <div class="group" style="border-left-color: var(--brand);">
+      <h3>The core rule</h3>
+      <ul class="checklist">
+        <li><span class="mark">&#10003;</span>Exactly four services, exactly as named: Valet Parking, Security Guards, Bouncers, Catering Staff</li>
+        <li><span class="mark">&#10003;</span>One partner fills one personnel position &mdash; request 4 valet drivers, get 4 different people, never an agency or a team</li>
+        <li><span class="mark">&#10003;</span>The moment a booking is confirmed, every eligible partner for each service is notified at once &mdash; not one at a time, not picked by an admin</li>
+        <li><span class="mark">&#10003;</span>Whoever accepts first fills the slot; everyone else offered that same slot sees it close out cleanly, with no double-booking even if two partners tap accept in the same instant (tested with real simultaneous requests, not just in theory)</li>
+        <li><span class="mark">&#10003;</span>A decline never cancels the booking &mdash; the system just keeps looking</li>
+        <li><span class="mark">&#10003;</span>Admin only steps in to hand-assign a partner if every eligible partner declines</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>The quickest way to see it end to end</h2>
+    <p class="section-note">This walks through one booking from request to payment-free completion &mdash; about five minutes.</p>
+    <ol class="walkthrough">
+      <li><strong>Sign up as a customer</strong> in the customer app &mdash; any email and password works, this is test mode, no real phone number needed yet.<span>Book a service: pick one or more categories, a date, time, and address.</span></li>
+      <li><strong>Sign up a second account as a partner</strong> &mdash; in the separate partner app this time, pick a service area, age, experience, and the services you offer.<span>It'll say "pending review" &mdash; that's expected.</span></li>
+      <li><strong>In the admin dashboard, verify that partner</strong> under Providers &mdash; once verified, they're automatically offered the open request from step 1, no admin action needed.<span>If you'd rather see the admin fallback, skip verifying and watch the booking sit in "Finding partners" until you assign one by hand instead.</span></li>
+      <li><strong>Switch to the partner app</strong> &mdash; the job offer shows up on its own, no refresh needed.<span>Accept it, then walk it through on the way &rarr; arrived &rarr; started &rarr; completed.</span></li>
+      <li><strong>On the customer's side</strong>, confirm the completed job and leave a rating. Try "report an issue" too, then resolve it from the admin Disputes page.</li>
+    </ol>
+  </section>
+
+  <div class="summary-strip">
+    <div class="summary-cell done"><div class="label">Matching engine</div><div class="value">Rebuilt to spec</div></div>
+    <div class="summary-cell wait"><div class="label">Hosting</div><div class="value">Paused (plan limit)</div></div>
+    <div class="summary-cell wait"><div class="label">4 integrations</div><div class="value">Waiting on you</div></div>
+  </div>
+
+  <section>
+    <h2>What's working right now</h2>
+    <p class="section-note">All of this has been built, automatically tested, and run end-to-end against the real database &mdash; not just eyeballed in a code editor.</p>
+
+    <div class="group">
+      <h3>Customer app</h3>
+      <ul class="checklist">
+        <li><span class="mark">&#10003;</span>Sign up and log in</li>
+        <li><span class="mark">&#10003;</span>Browse categories and add several different services to one booking, not just one at a time</li>
+        <li><span class="mark">&#10003;</span>Pick date, time, duration, address, and notes for the job</li>
+        <li><span class="mark">&#10003;</span>Save an address and reuse it next time instead of retyping it</li>
+        <li><span class="mark">&#10003;</span>See live progress for each service in a booking separately &mdash; no more one blurry status for the whole order</li>
+        <li><span class="mark">&#10003;</span>Screen updates on its own the moment something changes &mdash; a provider accepting, admin assigning &mdash; no tapping refresh</li>
+        <li><span class="mark">&#10003;</span>Cancel a booking (a fee only kicks in close to the scheduled time &mdash; the window and the fee percentage are both set by your team in admin, not hardcoded)</li>
+        <li><span class="mark">&#10003;</span>Edit a booking's date, time, or address after it's placed, right up until the job is done or cancelled &mdash; already-accepted partners are notified of the change</li>
+        <li><span class="mark">&#10003;</span>Get a one-time code to hand the partner on arrival, so a job can't be marked "started" unless the customer is actually there</li>
+        <li><span class="mark">&#10003;</span>Rate and review the partner after the job</li>
+        <li><span class="mark">&#10003;</span>Flag a problem on a job that's already marked done</li>
+      </ul>
+    </div>
+
+    <div class="group">
+      <h3>Partner app</h3>
+      <ul class="checklist">
+        <li><span class="mark">&#10003;</span>Register with service area, age, and years of experience, then get verified by your team before they can take jobs</li>
+        <li><span class="mark">&#10003;</span>Toggle "available for work" on or off</li>
+        <li><span class="mark">&#10003;</span>Get notified the instant a matching job opens up, alongside every other eligible partner &mdash; accept or decline, first to accept gets it</li>
+        <li><span class="mark">&#10003;</span>Move a job through arrived &rarr; started (code-checked) &rarr; done</li>
+        <li><span class="mark">&#10003;</span>If they back out after accepting, the app automatically tries to line up a replacement &mdash; and keeps quietly retrying in the background every couple of minutes if the first attempt finds no one</li>
+        <li><span class="mark">&#10003;</span>See a running earnings summary</li>
+      </ul>
+    </div>
+
+    <div class="group">
+      <h3>Admin panel (web)</h3>
+      <ul class="checklist">
+        <li><span class="mark">&#10003;</span><strong>Bookings</strong> &mdash; see everything live, including a full change history per booking, and hand-assign a partner for the rare case everyone declines</li>
+        <li><span class="mark">&#10003;</span><strong>Providers</strong> &mdash; review age, experience, and services; verify, add new ones</li>
+        <li><span class="mark">&#10003;</span><strong>Services</strong> &mdash; edit prices, standard job duration, and the overtime rate per service</li>
+        <li><span class="mark">&#10003;</span><strong>Users</strong> &mdash; every customer, how many bookings, how much they've spent</li>
+        <li><span class="mark">&#10003;</span><strong>Disputes</strong> &mdash; see a reported problem, refund it or dismiss it, with a paper trail</li>
+        <li><span class="mark">&#10003;</span><strong>Settings</strong> &mdash; the cancellation fee window and percentage are a form field now, not a line of code</li>
+        <li><span class="mark">&#10003;</span><strong>Reports</strong> &mdash; bookings today/this week/this month, revenue, which services are booked most, which partners complete the most jobs</li>
+      </ul>
+    </div>
+
+    <div class="group">
+      <h3>Under the hood</h3>
+      <ul class="checklist">
+        <li><span class="mark">&#10003;</span>The API, the database, and the admin dashboard are all built to run on the open internet, not just a laptop &mdash; currently paused on the hosting side, not the build (see above)</li>
+        <li><span class="mark">&#10003;</span>Loading spinners and "saving&hellip;" states wherever the app is waiting on something, instead of a screen that looks frozen</li>
+        <li><span class="mark">&#10003;</span>Blue-and-white look across the app and dashboard, matching the direction you gave us</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>A couple of small things, not built yet</h2>
+    <p class="section-note">Nobody's waiting on these &mdash; just flagging them so nothing's a surprise later.</p>
+    <div class="pending-list">
+      <div class="pending-item">
+        <span class="chip later">later</span>
+        <div class="copy">
+          <strong>Partner profile photo</strong>
+          <span>Needs real file storage (the kind that gives back a public image link) to be worth building &mdash; not something we'd want to fake with a placeholder.</span>
+        </div>
+      </div>
+      <div class="pending-item">
+        <span class="chip later">later</span>
+        <div class="copy">
+          <strong>Changing the headcount on an existing booking</strong>
+          <span>Date, time, and address can already be edited after placing a booking. Changing how many people or which services are on it, once it's placed, currently means starting a new booking instead &mdash; same as your own spec's fallback for this case.</span>
+        </div>
+      </div>
+      <div class="pending-item">
+        <span class="chip later">later</span>
+        <div class="copy">
+          <strong>Public app store listings</strong>
+          <span>What you can test today is a direct-install build. Listing it properly on the Play Store and App Store is a separate step once the app itself is further along.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="signoff"><strong>Short version:</strong> everything in your written spec is built, tested, and matches it exactly &mdash; the booking experience for customers, partners, and your ops team. What's left isn't more building on our side, it's six accounts and a payment on yours, listed at the very top of this page.</p>
+</div>
